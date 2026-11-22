@@ -1,0 +1,26 @@
+{
+  "name": "kakiorder - Your kitchen, in your pocket",
+  "short_name": "kakiorder",
+  "description": "Daily menus, orders and payments for your local kitchen.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f2",
+  "theme_color": "#204f3b",
+  "lang": "en-MY",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

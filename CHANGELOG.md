@@ -1,0 +1,36 @@
+# Mobile-first redesign - 22 November 2026
+
+The customer storefront and complete owner workspace have been redesigned around
+phone-sized screens. The FastAPI backend, API contract, SQLite schema and existing
+merchant/manual-payment model are unchanged.
+
+## Included
+
+- Five-tab owner bottom navigation: Today, Orders, Menu, Payments and More.
+- Card-based orders and payments with directly accessible actions.
+- Preparation list combining paid orders and pay-at-pickup orders; unverified
+  QR reservations remain excluded.
+- Daily menu shortcuts, availability switches, anchored add-dish and save actions,
+  and menu-management tools in a mobile sheet.
+- Searchable customer menu, category filters, inline quantities and an anchored
+  cart action. Checkout details survive a return to the cart in the same session.
+- Native modal sheets with independent scrolling and reachable actions.
+- Manual verification labels, payment-reference search, and a clear distinction
+  between confirmed order value and bank payouts.
+- Larger tap targets, labelled controls, phone keyboard hints, safe-area spacing,
+  reduced-motion support and responsive tablet/desktop enhancements.
+- Same-session receipt tracking, connectivity feedback and home-screen metadata.
+- Mac installation, same-Wi-Fi phone testing and compatible-upgrade documentation.
+- Browser regression tests, verification reports and rendered screen previews.
+
+This release does not add an automatic TNG gateway, refunds, bank settlement
+tracking, offline transactions, push notifications, scheduled pickup slots or a
+native mobile application. A home-screen shortcut still needs the running server
+and a network connection. See docs/TESTING.md for test scope and limitations.
+
+## Upgrade
+
+Stop the previous server and back up its complete data folder, including hidden
+files. Extract this release to a new directory. Set KAKIORDER_DATA to your existing
+data directory, or copy that full data directory into the new project. Follow
+docs/MACOS.md. No database migration is required.

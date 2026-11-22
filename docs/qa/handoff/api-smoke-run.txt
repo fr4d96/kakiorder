@@ -1,0 +1,1 @@
+PASS: production UI and API adapter -> 25 real FastAPI calls; registration, menu, checkout, manual payment, fulfilment and feedback persisted in SQLite; zero JS errors

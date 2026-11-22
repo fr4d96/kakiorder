@@ -1,0 +1,220 @@
+{
+  "source": "kakiorder-mobile-first.zip",
+  "source_sha256": "cfc28285205c3f78bf3c87b3740a503cfc5ab66353337b636ffd86d7ec2ebeb4",
+  "original_file_count": 53,
+  "comparison_stage": "before regenerating release manifest; no original app files modified",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "matches_original": true
+    },
+    {
+      "path": ".env.example",
+      "matches_original": true
+    },
+    {
+      "path": ".gitignore",
+      "matches_original": true
+    },
+    {
+      "path": "CHANGELOG.md",
+      "matches_original": true
+    },
+    {
+      "path": "Dockerfile",
+      "matches_original": true
+    },
+    {
+      "path": "README.md",
+      "matches_original": true
+    },
+    {
+      "path": "demo.html",
+      "matches_original": true
+    },
+    {
+      "path": "docs/DEPLOYMENT.md",
+      "matches_original": true
+    },
+    {
+      "path": "docs/MACOS.md",
+      "matches_original": true
+    },
+    {
+      "path": "docs/MOBILE-FIRST.md",
+      "matches_original": true
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "matches_original": true
+    },
+    {
+      "path": "docs/TESTING.md",
+      "matches_original": true
+    },
+    {
+      "path": "docs/menu-template.csv",
+      "matches_original": true
+    },
+    {
+      "path": "docs/qa/api-bridge-report.json",
+      "matches_original": true
+    },
+    {
+      "path": "docs/qa/backend-report.txt",
+      "matches_original": true
+    },
+    {
+      "path": "docs/qa/interaction-report.json",
+      "matches_original": true
+    },
+    {
+      "path": "docs/qa/layout-report.json",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/checkout-390-viewport.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/menu-390-viewport.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/mobile-first-preview.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/overview-390-viewport.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/prep-390-viewport.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/showcase-customer.png",
+      "matches_original": true
+    },
+    {
+      "path": "docs/screenshots/showcase-payments.png",
+      "matches_original": true
+    },
+    {
+      "path": "requirements-dev.txt",
+      "matches_original": true
+    },
+    {
+      "path": "requirements.txt",
+      "matches_original": true
+    },
+    {
+      "path": "run.py",
+      "matches_original": true
+    },
+    {
+      "path": "scripts/make_assets.py",
+      "matches_original": true
+    },
+    {
+      "path": "scripts/make_demo.py",
+      "matches_original": true
+    },
+    {
+      "path": "scripts/mobile_layout_test.py",
+      "matches_original": true
+    },
+    {
+      "path": "scripts/ui_api_smoke.py",
+      "matches_original": true
+    },
+    {
+      "path": "scripts/ui_regression.py",
+      "matches_original": true
+    },
+    {
+      "path": "server/__init__.py",
+      "matches_original": true
+    },
+    {
+      "path": "server/app.py",
+      "matches_original": true
+    },
+    {
+      "path": "server/core.py",
+      "matches_original": true
+    },
+    {
+      "path": "server/seed.py",
+      "matches_original": true
+    },
+    {
+      "path": "static/api.js",
+      "matches_original": true
+    },
+    {
+      "path": "static/app.css",
+      "matches_original": true
+    },
+    {
+      "path": "static/app.js",
+      "matches_original": true
+    },
+    {
+      "path": "static/demo.js",
+      "matches_original": true
+    },
+    {
+      "path": "static/favicon.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-ayam.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-kuih.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-laksa.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-mee.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-nasi.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/food-teh.svg",
+      "matches_original": true
+    },
+    {
+      "path": "static/icon-192.png",
+      "matches_original": true
+    },
+    {
+      "path": "static/icon-512.png",
+      "matches_original": true
+    },
+    {
+      "path": "static/index.html",
+      "matches_original": true
+    },
+    {
+      "path": "static/manifest.webmanifest",
+      "matches_original": true
+    },
+    {
+      "path": "tests/test_api.py",
+      "matches_original": true
+    },
+    {
+      "path": "MANIFEST.sha256",
+      "matches_original": true
+    }
+  ]
+}

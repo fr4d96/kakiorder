@@ -1,0 +1,18 @@
+{
+  "passed_scenarios": [
+    "Ordering QR opens in a focused mobile sheet, clearly separate from payment QR",
+    "Add, edit and hide a dish entirely from the phone UI",
+    "CSV import is reachable through mobile menu tools",
+    "Day shortcuts, copy previous menu, and publishing work on mobile",
+    "Manual payment review enforces statement confirmation and searchable references",
+    "Prep list totals match eligible orders; unpaid QR reservations are excluded",
+    "Customer dish search, categories and empty states work without losing input focus",
+    "Sticky cart, plus/minus, total recalculation and checkout draft survive returning to cart",
+    "Checkout creates a private receipt and exposes latest-order tracking in the same session",
+    "Inline order controls prepare, mark ready, verify collection and complete, with unpaid guardrails",
+    "Completed-order feedback updates real demo analytics, not decorative counts",
+    "Insights and settings remain accessible through More; mobile settings save works",
+    "Mobile sign-in, registration layout, sign-out and sample re-entry render correctly"
+  ],
+  "javascript_errors": []
+}

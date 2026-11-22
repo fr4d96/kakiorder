@@ -1,0 +1,132 @@
+{
+  "result": "PASS",
+  "api_calls": [
+    {
+      "method": "GET",
+      "path": "/api/config",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/items",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/owner/menu",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/store/pocket-kitchen?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/store/pocket-kitchen/orders",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/receipt",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/orders/5fb6dcc7a6f2ba1ba60a713ab05cfd6c/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/orders/5fb6dcc7a6f2ba1ba60a713ab05cfd6c/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/orders/5fb6dcc7a6f2ba1ba60a713ab05cfd6c/payment",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/owner/orders/5fb6dcc7a6f2ba1ba60a713ab05cfd6c/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/owner/state?date=2026-11-22",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/receipt",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/feedback",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/public/receipt",
+      "status": 200
+    }
+  ],
+  "javascript_errors": [],
+  "transport": "in-process FastAPI TestClient; not hosted network"
+}

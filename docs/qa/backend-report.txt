@@ -1,0 +1,5 @@
+Command: python -m pytest -q
+Executed: 22 November 2026
+Result: 28 passed
+Latest rerun duration: 16.39 seconds
+Runtime backend files match the original package.

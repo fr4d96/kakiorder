@@ -1,0 +1,389 @@
+"""Executable regression suite for ordering, privacy, stock and payment invariants."""
+import base64
+import csv
+import io
+import os
+import secrets
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from pathlib import Path
+import sys
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+_TEST_DIR=tempfile.TemporaryDirectory(prefix='kakiorder-tests-')
+os.environ['KAKIORDER_DATA']=_TEST_DIR.name
+os.environ['DEMO_MODE']='0'
+os.environ.pop('KAKIORDER_ENV',None)
+os.environ.pop('PUBLIC_BASE_URL',None)
+from server.app import app, RATE_BUCKETS
+from server.core import today, now, connection
+
+H={'X-Kakiorder-Request':'1'}
+DAY=today()
+PASSWORD='a-long-test-password-123'
+
+@pytest.fixture(autouse=True)
+def clear_limits():
+    RATE_BUCKETS.clear()
+
+
+def client():
+    return TestClient(app,headers=H)
+
+
+def business():
+    c=client()
+    suffix=secrets.token_hex(6)
+    body={'email':suffix+'@example.test','password':PASSWORD,'owner_name':'Test Owner','name':'Test Kitchen', 'slug':'test-'+suffix}
+    r=c.post('/api/auth/register',json=body)
+    assert r.status_code==200,r.text
+    return c,r.json()['business']
+
+
+def dish(c,day=DAY,stock=10,price=1290,name='Nasi Lemak'):
+    body={'date':day,'name':name,'description':'A test dish','category':'Mains','price_sen':price,'stock':stock,'available':True,'image':'/assets/food-nasi.svg'}
+    r=c.post('/api/owner/items',json=body)
+    assert r.status_code==200,r.text
+    return r.json()['id'],body
+
+
+def publish(c,day=DAY):
+    r=c.put('/api/owner/menu',json={'date':day,'published':True,'cutoff':'23:59'})
+    assert r.status_code==200,r.text
+
+
+def checkout(c,b,iid,quantity=1,method='pickup',key=None,day=DAY,name='Test Customer'):
+    return c.post('/api/public/store/'+b['slug']+'/orders',headers={'Idempotency-Key':key or secrets.token_hex(16)},json={
+        'date':day,'customer_name':name,'phone':'0123456789','notes':'Test notes',
+        'payment_method':method,'items':[{'item_id':iid,'quantity':quantity}]})
+
+
+def placed(c,b,iid,**kwargs):
+    r=checkout(c,b,iid,**kwargs)
+    assert r.status_code==200,r.text
+    return r.json()
+
+
+def get_receipt(c,token):
+    r=c.get('/api/public/receipt',headers={'X-Order-Token':token})
+    assert r.status_code==200,r.text
+    return r.json()['order']
+
+
+def confirm(c,oid,reference=None):
+    return c.post(f'/api/owner/orders/{oid}/payment',json={'decision':'confirm','reference':reference or 'TX-'+secrets.token_hex(8),'checked_merchant_statement':True,'note':''})
+
+
+def png_data(width=40,height=40):
+    stream=io.BytesIO()
+    Image.new('RGB',(width,height),'white').save(stream,format='PNG')
+    return 'data:image/png;base64,'+base64.b64encode(stream.getvalue()).decode()
+
+
+def set_qr(c):
+    result=c.post('/api/owner/image',json={'data':png_data()})
+    assert result.status_code==200,result.text
+    path=result.json()['image']
+    b=c.get('/api/owner/state').json()['business']
+    body={k:b[k] for k in ['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment']}
+    body.update(payment_qr=path,merchant_name='TEST ONLY - NO PAYMENT')
+    r=c.put('/api/owner/settings',json=body)
+    assert r.status_code==200,r.text
+    return path
+
+
+def complete(c,oid):
+    assert confirm(c,oid).status_code==200
+    for state in ['preparing','ready','completed']:
+        r=c.post(f'/api/owner/orders/{oid}/status',json={'status':state})
+        assert r.status_code==200,r.text
+
+
+def test_registration_session_and_private_owner_access():
+    c,b=business()
+    state=c.get('/api/owner/state').json()
+    assert state['business']['id']==b['id']
+    assert 'password_hash' not in str(state)
+    assert client().get('/api/owner/state').status_code==401
+    c.post('/api/auth/logout',json={})
+    assert c.get('/api/owner/state').status_code==401
+
+
+def test_login_password_and_case_insensitive_email():
+    c,b=business()
+    other=client()
+    assert other.post('/api/auth/login',json={'email':b['email'],'password':'wrong'}).status_code==401
+    r=other.post('/api/auth/login',json={'email':b['email'].upper(),'password':PASSWORD})
+    assert r.status_code==200
+    assert 'HttpOnly' in r.headers['set-cookie'] and 'SameSite=lax' in r.headers['set-cookie']
+
+
+def test_csrf_header_and_cross_origin_are_blocked():
+    c,b=business()
+    assert TestClient(app).post('/api/auth/logout',json={}).status_code==403
+    assert c.post('/api/auth/logout',json={},headers={'Origin':'https://untrusted.example'}).status_code==403
+    assert c.get('/api/owner/state').status_code==200
+
+
+def test_draft_hidden_publish_visible_and_hidden_item_not_orderable():
+    c,b=business();iid,body=dish(c)
+    assert c.get('/api/public/store/'+b['slug']).json()['items']==[]
+    publish(c)
+    result=c.get('/api/public/store/'+b['slug']).json()
+    assert len(result['items'])==1 and result['can_order']
+    assert 'email' not in result['business']
+    c.put('/api/owner/items/'+iid,json={**body,'available':False})
+    assert c.get('/api/public/store/'+b['slug']).json()['items']==[]
+    assert checkout(c,b,iid).status_code==409
+
+
+def test_cannot_publish_empty_menu_or_edit_past_day():
+    c,b=business()
+    assert c.put('/api/owner/menu',json={'date':DAY,'published':True}).status_code==400
+    past=(now().date()-timedelta(days=1)).isoformat()
+    assert c.post('/api/owner/items',json={'date':past,'name':'Rice','price_sen':100,'stock':2}).status_code==400
+
+
+def test_server_prices_and_quantity_validation():
+    c,b=business();iid,body=dish(c,price=1290);publish(c)
+    result=placed(c,b,iid,quantity=2)
+    assert get_receipt(c,result['token'])['amount_sen']==2580
+    for quantity in [-1,0,31,1.2,True]:
+        assert checkout(c,b,iid,quantity=quantity).status_code==422
+    bad={'date':DAY,'customer_name':'Customer','phone':'0123456789','payment_method':'pickup','items':[{'item_id':iid,'quantity':1}],'amount_sen':1}
+    assert c.post('/api/public/store/'+b['slug']+'/orders',json=bad,headers={'Idempotency-Key':secrets.token_hex(16)}).status_code==422
+
+
+def test_stock_limit_and_atomic_concurrent_reservations():
+    c,b=business();iid,body=dish(c,stock=3);publish(c)
+    def buy(_):
+        return checkout(client(),b,iid).status_code
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        codes=list(pool.map(buy,range(6)))
+    assert codes.count(200)==3 and codes.count(409)==3,codes
+    assert c.get('/api/owner/state').json()['menu']['items'][0]['ordered']==3
+
+
+def test_idempotent_checkout_does_not_duplicate_or_change_payload():
+    c,b=business();iid,body=dish(c);publish(c)
+    key=secrets.token_hex(16)
+    first=placed(c,b,iid,key=key)
+    repeat=placed(c,b,iid,key=key)
+    assert first==repeat
+    assert c.get('/api/owner/state').json()['analytics']['summary']['portions']==1
+    assert checkout(c,b,iid,quantity=2,key=key).status_code==409
+
+
+def test_price_snapshot_and_stock_cannot_drop_below_reserved():
+    c,b=business();iid,body=dish(c,stock=5);publish(c)
+    result=placed(c,b,iid,quantity=2)
+    assert c.put('/api/owner/items/'+iid,json={**body,'stock':1}).status_code==409
+    assert c.put('/api/owner/items/'+iid,json={**body,'price_sen':2200}).status_code==200
+    old=get_receipt(c,result['token'])
+    assert old['amount_sen']==2580 and old['items'][0]['unit_sen']==1290
+    new=placed(c,b,iid)
+    assert get_receipt(c,new['token'])['amount_sen']==2200
+
+
+def test_cancellation_releases_stock_and_excludes_analytics():
+    c,b=business();iid,_=dish(c,stock=2);publish(c)
+    order=placed(c,b,iid,quantity=2)
+    assert checkout(c,b,iid).status_code==409
+    assert c.post('/api/owner/orders/'+order['id']+'/status',json={'status':'cancelled'}).status_code==200
+    data=c.get('/api/owner/state').json()
+    assert data['analytics']['summary']['portions']==0 and data['menu']['items'][0]['ordered']==0
+    assert checkout(c,b,iid,quantity=2).status_code==200
+
+
+def test_tenants_cannot_read_or_modify_each_other():
+    a,ba=business();ia,body=dish(a);publish(a);o=placed(a,ba,ia)
+    b,bb=business()
+    assert b.put('/api/owner/items/'+ia,json=body).status_code==404
+    assert b.post('/api/owner/orders/'+o['id']+'/status',json={'status':'preparing'}).status_code==404
+    assert confirm(b,o['id']).status_code==404
+    assert b.get('/api/owner/orders/'+o['id']+'/receipt-image').status_code==404
+    assert b.get('/api/owner/state').json()['orders']==[]
+    assert 'Test Customer' not in b.get('/api/owner/export').text
+
+
+def test_receipt_is_protected_by_unpredictable_token():
+    c,b=business();iid,_=dish(c);publish(c);o=placed(c,b,iid)
+    assert client().get('/api/public/receipt').status_code==404
+    assert client().get('/api/public/receipt',headers={'X-Order-Token':o['token'][:-1]+'z'}).status_code==404
+    assert get_receipt(client(),o['token'])['id']==o['id']
+    assert 'token' not in c.get('/api/owner/state').json()['orders'][0]
+
+
+def test_qr_requires_configuration_and_pins_merchant_details():
+    c,b=business();iid,_=dish(c);publish(c)
+    assert checkout(c,b,iid,method='duitnow').status_code==409
+    path=set_qr(c)
+    o=placed(c,b,iid,method='duitnow')
+    r=get_receipt(c,o['token'])
+    assert r['payment_qr_snapshot']==path and r['merchant_name_snapshot']=='TEST ONLY - NO PAYMENT'
+    assert r['expires_at']
+
+
+def test_customer_claim_never_marks_paid_and_screenshot_is_private():
+    c,b=business();iid,_=dish(c);publish(c);set_qr(c);o=placed(c,b,iid,method='duitnow')
+    r=client().post('/api/public/payment-claim',headers={'X-Order-Token':o['token']},json={'reference':'CUSTOMER-CLAIM','receipt':png_data()})
+    assert r.status_code==200,r.text
+    assert get_receipt(c,o['token'])['payment_status']=='pending_review'
+    assert c.get('/api/owner/state').json()['analytics']['summary']['paid_sen']==0
+    assert c.get('/api/owner/orders/'+o['id']+'/receipt-image').status_code==200
+    assert client().get('/api/owner/orders/'+o['id']+'/receipt-image').status_code==401
+    assert c.post('/api/owner/orders/'+o['id']+'/payment',json={'decision':'confirm','reference':'BANK-TX'}).status_code==400
+    assert confirm(c,o['id'],'BANK-TX').status_code==200
+    assert get_receipt(c,o['token'])['payment_status']=='paid'
+
+
+def test_verified_reference_cannot_be_reused_and_paid_orders_cannot_cancel():
+    c,b=business();iid,_=dish(c);publish(c)
+    a=placed(c,b,iid);d=placed(c,b,iid)
+    assert confirm(c,a['id'],'UNIQUE-TX-1').status_code==200
+    assert confirm(c,d['id'],'unique-tx-1').status_code==409
+    assert c.post('/api/owner/orders/'+a['id']+'/status',json={'status':'cancelled'}).status_code==409
+
+
+def test_unpaid_qr_cannot_prepare_and_unpaid_pickup_cannot_complete():
+    c,b=business();iid,_=dish(c);publish(c);set_qr(c)
+    qr=placed(c,b,iid,method='duitnow');pickup=placed(c,b,iid)
+    assert c.post('/api/owner/orders/'+qr['id']+'/status',json={'status':'preparing'}).status_code==409
+    for status in ['preparing','ready']:
+        assert c.post('/api/owner/orders/'+pickup['id']+'/status',json={'status':status}).status_code==200
+    assert c.post('/api/owner/orders/'+pickup['id']+'/status',json={'status':'completed'}).status_code==409
+    assert confirm(c,pickup['id']).status_code==200
+    assert c.post('/api/owner/orders/'+pickup['id']+'/status',json={'status':'completed'}).status_code==200
+
+
+def test_feedback_only_for_purchased_dishes_after_completion_and_upserts():
+    c,b=business();iid,_=dish(c);other,_=dish(c,name='Another dish');publish(c);o=placed(c,b,iid)
+    h={'X-Order-Token':o['token']}
+    body={'item_id':iid,'choice':'like','comment':'Loved it'}
+    assert c.post('/api/public/feedback',headers=h,json=body).status_code==409
+    complete(c,o['id'])
+    assert c.post('/api/public/feedback',headers=h,json={**body,'item_id':other}).status_code==403
+    assert c.post('/api/public/feedback',headers=h,json=body).status_code==200
+    assert c.post('/api/public/feedback',headers=h,json={**body,'choice':'dislike','comment':'Too spicy'}).status_code==200
+    state=c.get('/api/owner/state').json()
+    assert state['analytics']['summary']['likes']==0 and state['analytics']['summary']['dislikes']==1
+    assert len(get_receipt(c,o['token'])['feedback'])==1
+
+
+def test_unclaimed_qr_expires_but_pending_claim_never_auto_expires():
+    c,b=business();iid,_=dish(c);publish(c);set_qr(c)
+    a=placed(c,b,iid,method='duitnow');d=placed(c,b,iid,method='duitnow')
+    assert c.post('/api/public/payment-claim',headers={'X-Order-Token':d['token']},json={'reference':'CLAIM-123'}).status_code==200
+    with connection() as db:
+        db.execute('UPDATE orders SET expires_at=? WHERE id IN (?,?)',((now()-timedelta(hours=1)).isoformat(timespec='seconds'),a['id'],d['id']))
+        db.commit()
+    assert get_receipt(c,a['token'])['status']=='cancelled'
+    assert get_receipt(c,d['token'])['status']=='new'
+    assert get_receipt(c,d['token'])['payment_status']=='pending_review'
+
+
+def test_rejected_claim_can_be_resubmitted_without_being_marked_paid():
+    c,b=business();iid,_=dish(c);publish(c);set_qr(c);o=placed(c,b,iid,method='duitnow')
+    h={'X-Order-Token':o['token']}
+    assert c.post('/api/public/payment-claim',headers=h,json={'reference':'REF-1'}).status_code==200
+    assert c.post('/api/owner/orders/'+o['id']+'/payment',json={'decision':'reject','note':'Reference not found.'}).status_code==200
+    assert get_receipt(c,o['token'])['payment_status']=='rejected'
+    assert c.post('/api/public/payment-claim',headers=h,json={'reference':'REF-2'}).status_code==200
+    assert get_receipt(c,o['token'])['payment_status']=='pending_review'
+
+
+def test_csv_validates_all_rows_and_handles_quoted_commas():
+    c,b=business()
+    invalid='name,price,portions\nGood dish,12.90,5\nBad dish,-1,4\n'
+    assert c.post('/api/owner/menu/import',json={'date':DAY,'csv':invalid}).status_code==400
+    assert c.get('/api/owner/state').json()['menu']['items']==[]
+    valid='name,price,portions,description,category\n"Rice, chicken",12.90,5,"Fresh, tasty",Mains\n'
+    r=c.post('/api/owner/menu/import',json={'date':DAY,'csv':valid})
+    assert r.status_code==200 and r.json()['count']==1
+    assert c.get('/api/owner/state').json()['menu']['items'][0]['name']=='Rice, chicken'
+
+
+def test_copy_preserves_prices_and_is_unpublished_and_non_destructive():
+    c,b=business();iid,_=dish(c);publish(c)
+    future=(now().date()+timedelta(days=1)).isoformat()
+    r=c.post('/api/owner/menu/copy',json={'source':DAY,'target':future})
+    assert r.status_code==200 and r.json()['count']==1
+    state=c.get('/api/owner/state',params={'date':future}).json()
+    assert not state['menu']['published'] and state['menu']['items'][0]['price_sen']==1290
+    assert c.post('/api/owner/menu/copy',json={'source':DAY,'target':future}).status_code==409
+
+
+def test_raster_upload_validation_blocks_svg_and_oversized_dimensions():
+    c,b=business()
+    svg='data:image/svg+xml;base64,'+base64.b64encode(b'<svg onload="alert(1)"/>').decode()
+    assert c.post('/api/owner/image',json={'data':svg}).status_code==400
+    assert c.post('/api/owner/image',json={'data':'data:image/png;base64,not-an-image'}).status_code==400
+    assert c.post('/api/owner/image',json={'data':png_data(5001,1)}).status_code==400
+    assert c.post('/api/owner/image',json={'data':png_data()}).status_code==200
+
+
+def test_export_escapes_spreadsheet_formula_injection():
+    c,b=business();iid,_=dish(c);publish(c)
+    placed(c,b,iid,name='=1+2')
+    response=c.get('/api/owner/export')
+    assert response.status_code==200
+    rows=list(csv.reader(io.StringIO(response.text.lstrip('\ufeff'))))
+    assert rows[1][2]=="'=1+2"
+    assert rows[1][6]=='12.90'
+
+
+def test_daily_menu_isolation_and_cross_business_items_rejected():
+    c,b=business();iid,_=dish(c);publish(c)
+    future=(now().date()+timedelta(days=2)).isoformat()
+    ii,_=dish(c,day=future);publish(c,future)
+    assert checkout(c,b,ii).status_code==409
+    other,ob=business();oi,_=dish(other);publish(other)
+    assert checkout(c,b,oi).status_code==409
+    placed(c,b,ii,day=future)
+    assert c.get('/api/owner/state').json()['analytics']['summary']['portions']==0
+    assert c.get('/api/owner/state',params={'date':future}).json()['analytics']['summary']['portions']==1
+
+
+def test_status_cannot_skip_steps_or_reopen_completed_orders():
+    c,b=business();iid,_=dish(c);publish(c);o=placed(c,b,iid)
+    assert c.post('/api/owner/orders/'+o['id']+'/status',json={'status':'completed'}).status_code==409
+    complete(c,o['id'])
+    assert c.post('/api/owner/orders/'+o['id']+'/status',json={'status':'new'}).status_code==409
+
+
+def test_accepting_orders_requires_a_payment_method():
+    c,b=business()
+    settings={k:b[k] for k in ['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment']}
+    settings.update(accepting_orders=True,allow_pickup_payment=False,payment_qr='')
+    assert c.put('/api/owner/settings',json=settings).status_code==400
+
+
+def test_security_headers_and_authentication_are_not_cached():
+    c,b=business()
+    r=c.get('/api/owner/state')
+    assert r.headers['cache-control']=='no-store'
+    assert r.headers['x-frame-options']=='DENY'
+    assert r.headers['referrer-policy']=='no-referrer'
+    assert "frame-ancestors 'none'" in r.headers['content-security-policy']
+    assert c.post('/api/auth/demo',json={}).status_code==404
+
+
+def test_existing_qr_order_keeps_original_payee_after_settings_change():
+    c,b=business();iid,_=dish(c);publish(c)
+    original=set_qr(c)
+    o=placed(c,b,iid,method='duitnow')
+    current=c.get('/api/owner/state').json()['business']
+    settings={k:current[k] for k in ['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment']}
+    settings.update(payment_qr='',merchant_name='UPDATED MERCHANT',allow_pickup_payment=True)
+    assert c.put('/api/owner/settings',json=settings).status_code==200
+    receipt=get_receipt(c,o['token'])
+    assert receipt['payment_qr_snapshot']==original
+    assert receipt['merchant_name_snapshot']=='TEST ONLY - NO PAYMENT'
+    r=c.post('/api/public/payment-claim',headers={'X-Order-Token':o['token']},json={'reference':'ORIGINAL-PAYEE-TX'})
+    assert r.status_code==200,r.text
+    assert get_receipt(c,o['token'])['payment_status']=='pending_review'

@@ -1,0 +1,408 @@
+{
+  "screen_checks": [
+    {
+      "width": 320,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 320,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 360,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 375,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 600,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 900,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1024,
+      "route": "shop",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "overview",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "orders",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "menu",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "payments",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "insights",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "settings",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "more",
+      "horizontal_overflow": false
+    },
+    {
+      "width": 1440,
+      "route": "shop",
+      "horizontal_overflow": false
+    }
+  ],
+  "javascript_errors": [],
+  "dialog_320px": true,
+  "reduced_height_450px": true,
+  "orders_tap_targets": true
+}

@@ -1,0 +1,11 @@
+320px: all 8 screens passed
+360px: all 8 screens passed
+375px: all 8 screens passed
+390px: all 8 screens passed
+430px: all 8 screens passed
+600px: all 8 screens passed
+768px: all 8 screens passed
+900px: all 8 screens passed
+1024px: all 8 screens passed
+1440px: all 8 screens passed
+PASS: 80 screen/width combinations, 320px dialogs, reduced-height sheet, phone order targets, zero JS errors

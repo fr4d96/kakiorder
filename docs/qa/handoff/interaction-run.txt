@@ -1,0 +1,14 @@
+PASS: Ordering QR opens in a focused mobile sheet, clearly separate from payment QR
+PASS: Add, edit and hide a dish entirely from the phone UI
+PASS: CSV import is reachable through mobile menu tools
+PASS: Day shortcuts, copy previous menu, and publishing work on mobile
+PASS: Manual payment review enforces statement confirmation and searchable references
+PASS: Prep list totals match eligible orders; unpaid QR reservations are excluded
+PASS: Customer dish search, categories and empty states work without losing input focus
+PASS: Sticky cart, plus/minus, total recalculation and checkout draft survive returning to cart
+PASS: Checkout creates a private receipt and exposes latest-order tracking in the same session
+PASS: Inline order controls prepare, mark ready, verify collection and complete, with unpaid guardrails
+PASS: Completed-order feedback updates real demo analytics, not decorative counts
+PASS: Insights and settings remain accessible through More; mobile settings save works
+PASS: Mobile sign-in, registration layout, sign-out and sample re-entry render correctly
+RESULT: 13 interaction scenarios passed, zero JavaScript errors
