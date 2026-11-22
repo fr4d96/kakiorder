@@ -55,6 +55,18 @@ def main():
         checks.append(text)
         print('PASS:', text)
 
+    def open_checkout(page, base, slug, errors):
+        """A returning visit in a fresh tab: add one dish and open checkout."""
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(f'{base}/order/{slug}')
+        page.get_by_role('button', name='Add Nasi Lemak Live to order', exact=True).click()
+        page.get_by_role('button', name='View your order', exact=True).click()
+        page.get_by_role('button', name='Continue to checkout', exact=True).click()
+
+    def clear_cart(page):
+        # Carts are shared by all tabs of the site; empty this probe's cart so later totals stay exact.
+        page.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('kakiorder-cart:')).forEach(k=>localStorage.removeItem(k))")
+
     try:
         for _ in range(100):
             try:
@@ -140,6 +152,19 @@ def main():
             later.wait_for_selector('.receipt-main')
             expect(later.get_by_text('Nasi Lemak Live', exact=False).first).to_be_visible()
             later.close()
+            # Remember me: the next visit is pre-filled from this phone; "Not you?" removes it.
+            again = customer_ctx.new_page()
+            open_checkout(again, base, slug, errors)
+            expect(again.get_by_text('Welcome back,', exact=False)).to_be_visible()
+            expect(again.get_by_label('Your name', exact=True)).to_have_value('Live Customer')
+            expect(again.get_by_label('Mobile number', exact=True)).to_have_value('0123456789')
+            again.get_by_role('button', name='Not you?', exact=True).click()
+            expect(again.get_by_label('Your name', exact=True)).to_have_value('')
+            expect(again.get_by_label('Mobile number', exact=True)).to_have_value('')
+            assert again.evaluate(f"localStorage.getItem('kakiorder-details:{slug}')") is None
+            clear_cart(again)
+            again.close()
+            passed('Remember me: a returning visit is pre-filled from this phone; "Not you?" clears it')
             passed('Customer link opens on the next open pre-order menu; orders over HTTP; cannot read owner data')
 
             # Owner fulfils the pickup order through the real UI.
@@ -231,6 +256,14 @@ def main():
             owner.evaluate('location.hash="orders"')
             expect(owner.locator('.order-address', has_text=address)).to_be_visible()
             passed('Delivery: owner enables it; checkout requires an address; receipt and order card show it')
+            back = customer_ctx.new_page()
+            open_checkout(back, base, slug, errors)
+            expect(back.get_by_label('Your name', exact=True)).to_have_value('Delivery Customer')
+            expect(back.locator('input[name=fulfilment][value=delivery]')).to_be_checked()
+            expect(back.get_by_label('Delivery address', exact=True)).to_have_value(address)
+            clear_cart(back)
+            back.close()
+            passed('Remember me keeps delivery and the address for the next order on this phone')
 
             # Logout really revokes the server session, not only the browser cookie.
             stolen = next(c for c in owner_ctx.cookies() if c['name'] == 'ko_session')

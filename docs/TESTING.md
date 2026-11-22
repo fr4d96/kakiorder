@@ -114,3 +114,7 @@ menu for today is never shown by default; the draft/visibility test reads today'
 explicit date). ui_regression's search scenario became "one menu with categories, no search box
 or date picker"; live_http_smoke checks the latest-order link from a fresh tab. All browser
 scripts pass.
+
+After "Remember my details": live_http_smoke has 10 checks (a returning visit in a fresh tab is
+pre-filled and "Not you?" removes the saved copy; delivery choice and address are remembered);
+ui_regression unticks the box and asserts nothing is saved. pytest 42 passed (no server change).

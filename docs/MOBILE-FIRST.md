@@ -37,6 +37,8 @@ The storefront now has compact kitchen information, pickup details, one menu (th
 one still taking orders; no day shortcuts, date picker or search, since daily menus are small), category filters, food cards, inline quantity controls and a fixed cart
 action on phones. Cart and checkout open in scrollable bottom sheets with anchored
 actions. Checkout fields are retained in memory when returning to edit the cart.
+Returning customers are pre-filled from details saved only on their own phone ("Remember my
+details", per kitchen, cleared with "Not you?"); there are no customer accounts.
 The last private order link ("Track your latest order", labelled with its menu date) is kept
 in that phone's browser storage, so it survives closing the browser. It is not a
 cross-device order-history account.

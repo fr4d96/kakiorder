@@ -15,6 +15,9 @@
   change any date in Menu. Customer links (no ?date) open on the next published menu still
   taking orders. Storefront shows "Menu for Tue, 24 Nov - Order by Mon, 23 Nov, 8:00 pm".
   Additive migration; existing dates keep their same-day cutoff. Demo kept in step.
+- Remember my details: returning customers' checkout is pre-filled from their own phone
+  (name, phone, pickup/delivery and address; per kitchen; on by default; "Not you?" clears;
+  unticking saves nothing). No accounts, no server-side customer lookup.
 - Customer storefront shows one menu: the next date from tomorrow onward still taking
   orders (never today's). Removed the customer search box, Today/Tomorrow chips and date
   picker. "Track your latest order" now survives closing the browser and shows the menu

@@ -118,8 +118,10 @@ with sync_playwright() as p:
  expect(page.locator('.modal-foot')).to_contain_text('RM 25.80')
  page.screenshot(path=str(OUT/'checkout-390-viewport.png'),full_page=False)
  passed('Sticky cart, plus/minus, total recalculation and checkout draft survive returning to cart')
+ page.locator('input[name=remember]').uncheck()  # opting out: nothing may be kept on this phone
  page.get_by_role('button',name='Place order',exact=False).click()
  page.wait_for_selector('.receipt-main')
+ assert page.evaluate("localStorage.getItem('kakiorder-details:dapur-kita')") is None
  token=page.evaluate('decodeURIComponent(location.hash.slice(9))')
  expect(page.get_by_text('RM 25.80 to pay at pickup.',exact=True)).to_be_visible()
  page.screenshot(path=str(OUT/'receipt-390-viewport.png'),full_page=False)

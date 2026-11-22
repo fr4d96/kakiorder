@@ -37,6 +37,8 @@ The receipt URL is a private bearer link: anyone who has it can see that order a
 
 Food photos and merchant QR images are public assets by design. Do not upload personal payment screenshots as menu images. Payment screenshot uploads belong only in the receipt's payment claim form. Raster PNG, JPEG and WebP uploads are re-encoded; SVG/HTML and oversized images are rejected.
 
+**Remember my details.** At checkout, "Remember my details on this phone" is ticked by default. After a successful order, the customer's name, phone number, pickup/delivery choice and delivery address are saved in that phone's browser storage, separately for each kitchen. Next time the checkout is pre-filled with a "Welcome back" note; "Not you?" deletes the saved details from the phone. Unticking the box saves nothing and removes anything saved before. kakiorder's server stores nothing extra for this: it only receives what is submitted with each order, as before. There is deliberately no lookup by phone number, because anyone could then see another person's name and address. On a shared phone, the next person sees the saved details until they tap "Not you?"; mention this in your privacy notice.
+
 Customers must retain the receipt link: there is no customer login, email receipt service or password recovery flow. Customer comments are visible to the owner, not a public review board. Agree a privacy notice, retention policy and contact channel before collecting real customer information. No specific regulatory-compliance certification is claimed.
 
 ## Analytics definitions
