@@ -40,6 +40,13 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':390,'height':844});page.evaluate('location.hash="shop"');page.wait_for_selector('.shop-food')
  add=page.get_by_role('button',name='Add Nasi Lemak Ayam to order',exact=True).bounding_box()
  assert add['y']+add['height']<=844,('first dish action below initial viewport',add)
+ # A merchant description may be up to 250 characters. It must not push the menu down:
+ # the phone hero tagline is clamped to two lines whatever the platform font is.
+ hero=page.evaluate('''()=>{const p=document.querySelector('.shop-hero p');p.textContent='Home-cooked Malaysian favourites made fresh every morning. '.repeat(5).slice(0,250);
+  const lh=parseFloat(getComputedStyle(p).lineHeight);return {h:p.getBoundingClientRect().height,lh}}''')
+ assert hero['h']<=2*hero['lh']+1,('long description not clamped to two lines',hero)
+ moved=page.get_by_role('button',name='Add Nasi Lemak Ayam to order',exact=True).bounding_box()
+ assert abs(moved['y']-add['y'])<=1,('long description moved the first dish',add,moved)
  # Include form/dialog and cart fit at the narrowest supported width.
  page.set_viewport_size({'width':320,'height':740})
  page.get_by_role('button',name='Add Nasi Lemak Ayam to order',exact=True).click()

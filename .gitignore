@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
+.DS_Store
+# Safety net if KAKIORDER_DATA is ever pointed inside the repo
+*.sqlite3
+*.sqlite3-*
+.secret

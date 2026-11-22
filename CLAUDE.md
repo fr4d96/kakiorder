@@ -40,11 +40,14 @@ python scripts/make_demo.py
 python scripts/ui_regression.py
 python scripts/mobile_layout_test.py
 python scripts/ui_api_smoke.py
+python scripts/live_http_smoke.py
 ```
 `make_demo.py` writes `../kakiorder-demo.html`; browser reports go to `../previews/`.
 The checked-in `demo.html` is not rebuilt by that command. Copy the generated file
 there only as an explicit release step after verification.
 `pytest.ini` prevents browser-script collection by ordinary pytest.
+`live_http_smoke.py` starts its own `run.py` on a free port with temp data (real HTTP, not HTTPS).
+Latest audit and plan: `docs/handoff/CLAUDE_SESSION_01.md`.
 
 ## Payment and safety invariants
 - Payment is currently MANUAL. A screenshot, claim, redirect or timer is not payment

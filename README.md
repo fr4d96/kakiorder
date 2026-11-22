@@ -133,6 +133,7 @@ python -m playwright install chromium
 python scripts/ui_regression.py
 python scripts/mobile_layout_test.py
 python scripts/ui_api_smoke.py
+python scripts/live_http_smoke.py
 ```
 
 `make_demo.py` writes `kakiorder-demo.html` beside the project directory. The browser test consumes that file and saves screenshots and JSON reports under the adjacent `previews/` directory. Set `CHROMIUM_PATH` to use an existing Chromium executable. The test uses in-memory storage and a digest bridge only within its isolated `about:blank` test harness; those test shims are not part of the app or demo.
@@ -154,6 +155,7 @@ scripts/make_demo.py       Self-contained demo builder
 scripts/ui_regression.py   Mobile browser workflow checks
 scripts/mobile_layout_test.py  80 screen/width checks
 scripts/ui_api_smoke.py    Production UI + API transport-bridge smoke test
+scripts/live_http_smoke.py Production UI over real HTTP to a local uvicorn process
 static/manifest.webmanifest  Home-screen metadata; no offline worker
 tests/test_api.py          Backend regression suite
 docs/                      Operations and deployment notes

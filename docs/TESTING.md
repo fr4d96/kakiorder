@@ -76,3 +76,19 @@ No live payment, gateway webhook, banking integration, production hosting, Docke
 image build, load test, external security audit or full accessibility certification
 was performed. Test real phones before taking customer orders, including keyboard,
 file/photo selection, sharing and QR payment handoff behavior.
+
+## Session 01 re-run on macOS (22 November 2026)
+
+Re-run on macOS arm64, Python 3.13.5, Playwright 1.57.0 (bundled Chromium headless
+shell 143). pytest 28 passed; ui_regression 13 passed; ui_api_smoke passed.
+`mobile_layout_test.py` initially FAILED on macOS: with Apple system-font metrics the
+first storefront Add button ended at 857 px (> 844). The earlier pass relied on Linux
+font fallback. After clamping the storefront hero tagline (see CHANGELOG), all layout
+checks pass, including a new 250-character-description check.
+
+New: `python scripts/live_http_smoke.py` starts `run.py` on a free localhost port with
+temporary non-demo data and drives owner and customer in separate browser contexts
+over real HTTP: 7 checks passed (cookie flags, `/order/<slug>` checkout, pickup
+fulfilment and feedback, DuitNow claim -> pending_review -> manual owner
+confirmation, owner-only screenshot, logout revocation). It is not an HTTPS, proxy,
+deployment or payment-provider test. Details: `docs/handoff/CLAUDE_SESSION_01.md`.

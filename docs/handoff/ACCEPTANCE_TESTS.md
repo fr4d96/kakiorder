@@ -13,6 +13,7 @@ python scripts/make_demo.py
 python scripts/ui_regression.py
 python scripts/mobile_layout_test.py
 python scripts/ui_api_smoke.py
+python scripts/live_http_smoke.py
 ```
 
 Do not run the browser scripts by importing them into pytest. `pytest.ini` selects

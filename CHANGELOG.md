@@ -1,3 +1,13 @@
+# Claude Code session 01 - 22 November 2026
+
+- Storefront hero tagline (business description) is clamped to two lines on phones
+  and three on desktop. A long description can no longer push the menu down, and
+  the first dish's Add button is visible at 390x844 with Apple system fonts.
+- `scripts/mobile_layout_test.py` checks a 250-character description stays clamped.
+- New `scripts/live_http_smoke.py`: production UI over real HTTP to a local server.
+- No backend, API, schema or payment behaviour changed. Audit and plan:
+  `docs/handoff/CLAUDE_SESSION_01.md`.
+
 # Mobile-first redesign - 22 November 2026
 
 The customer storefront and complete owner workspace have been redesigned around
