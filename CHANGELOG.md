@@ -5,7 +5,10 @@
   the first dish's Add button is visible at 390x844 with Apple system fonts.
 - `scripts/mobile_layout_test.py` checks a 250-character description stays clamped.
 - New `scripts/live_http_smoke.py`: production UI over real HTTP to a local server.
-- No backend, API, schema or payment behaviour changed. Audit and plan:
+- Rate limits for checkout, payment claims, feedback and uploads now apply per
+  client IP *per business*; a retried checkout that already created its order is not
+  counted; production mode warns when `TRUSTED_PROXY_IPS` is empty. Limit values,
+  API, schema and payment behaviour are unchanged. Audit and plan:
   `docs/handoff/CLAUDE_SESSION_01.md`.
 
 # Mobile-first redesign - 22 November 2026

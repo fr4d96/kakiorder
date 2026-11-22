@@ -387,3 +387,46 @@ def test_existing_qr_order_keeps_original_payee_after_settings_change():
     r=c.post('/api/public/payment-claim',headers={'X-Order-Token':o['token']},json={'reference':'ORIGINAL-PAYEE-TX'})
     assert r.status_code==200,r.text
     assert get_receipt(c,o['token'])['payment_status']=='pending_review'
+
+
+def test_checkout_limit_is_per_business_not_platform_wide():
+    a,ba=business();ia,_=dish(a,stock=50);publish(a)
+    b,bb=business();ib,_=dish(b,stock=50);publish(b)
+    for _ in range(20):
+        assert checkout(a,ba,ia).status_code==200
+    assert checkout(a,ba,ia).status_code==429
+    # One busy kitchen on a shared IP (office Wi-Fi, carrier NAT, proxy) must not block another.
+    assert checkout(b,bb,ib).status_code==200
+
+
+def test_idempotent_replay_is_never_rate_limited_or_duplicated():
+    c,b=business();iid,_=dish(c,stock=50);publish(c)
+    first=placed(c,b,iid,key='replay-key-0000000001')
+    for _ in range(19):
+        placed(c,b,iid)
+    assert checkout(c,b,iid).status_code==429
+    again=checkout(c,b,iid,key='replay-key-0000000001')
+    assert again.status_code==200,again.text
+    assert again.json()['id']==first['id']
+    assert len(c.get('/api/owner/state').json()['orders'])==20
+    assert checkout(c,b,iid,quantity=2,key='replay-key-0000000001').status_code==409
+
+
+def test_receipt_token_guessing_is_limited_without_blocking_real_customers():
+    c,b=business();iid,_=dish(c);publish(c);set_qr(c);o=placed(c,b,iid,method='duitnow')
+    guess={'X-Order-Token':'0'*32+'.'+'0'*64}
+    for _ in range(20):
+        assert client().post('/api/public/payment-claim',headers=guess,json={'reference':'GUESS-1234'}).status_code==404
+    assert client().post('/api/public/payment-claim',headers=guess,json={'reference':'GUESS-1234'}).status_code==429
+    for _ in range(40):
+        assert client().post('/api/public/feedback',headers=guess,json={'item_id':iid,'choice':'like'}).status_code==404
+    assert client().post('/api/public/feedback',headers=guess,json={'item_id':iid,'choice':'like'}).status_code==429
+    r=client().post('/api/public/payment-claim',headers={'X-Order-Token':o['token']},json={'reference':'REAL-CLAIM-1'})
+    assert r.status_code==200,r.text
+
+
+def test_production_without_trusted_proxy_warns():
+    from server.app import proxy_warning
+    assert 'TRUSTED_PROXY_IPS' in proxy_warning(production=True,trusted='')
+    assert proxy_warning(production=True,trusted='127.0.0.1') is None
+    assert proxy_warning(production=False,trusted='') is None

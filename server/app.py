@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -30,6 +31,21 @@ BASE_URL = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/')
 PRODUCTION = os.environ.get('KAKIORDER_ENV', '') == 'production'
 if PRODUCTION and (DEMO or not BASE_URL.startswith('https://')):
     raise RuntimeError('Production requires DEMO_MODE=0 and an HTTPS PUBLIC_BASE_URL.')
+TRUSTED_PROXY_IPS = os.environ.get('TRUSTED_PROXY_IPS', '').strip()
+
+
+def proxy_warning(production=PRODUCTION, trusted=TRUSTED_PROXY_IPS):
+    """Behind a reverse proxy, every customer appears to come from the proxy's IP
+    unless its address is trusted, so per-IP rate limits would be shared by all."""
+    if production and not trusted:
+        return ('KAKIORDER_ENV=production without TRUSTED_PROXY_IPS: if a reverse proxy sits in front, '
+                'all customers share its IP and per-IP rate limits apply to them together. '
+                "Set TRUSTED_PROXY_IPS to the proxy's address (see docs/DEPLOYMENT.md).")
+    return None
+
+
+if proxy_warning():
+    logging.getLogger('uvicorn.error').warning(proxy_warning())
 init_db()
 if DEMO:
     from .seed import seed_demo
@@ -57,10 +73,23 @@ def check_day(day, writable=False):
     return day
 
 
-def rate_limit(request, scope, count, seconds=60):
+# (requests, window seconds) per client IP. Customer actions are also partitioned by
+# business, so one busy kitchen, office Wi-Fi or carrier NAT does not block another.
+RATE_LIMITS = {
+    'auth': (12, 900),
+    'demo': (30, 60),
+    'upload': (30, 3600),
+    'checkout': (20, 3600),
+    'claim': (20, 3600),
+    'feedback': (40, 3600),
+}
+
+
+def rate_limit(request, scope, partition=None):
     # One-process limiter. Use a shared Redis-backed limiter for multiple replicas.
+    count, seconds = RATE_LIMITS[scope]
     ip = request.client.host if request.client else 'unknown'
-    key = (scope, ip)
+    key = (scope, partition, ip)
     clock = time.monotonic()
     with RATE_LOCK:
         bucket = RATE_BUCKETS[key]
@@ -241,6 +270,17 @@ def store_by_slug(db, slug):
     return business
 
 
+def token_business(request):
+    """Business of a validly signed receipt token, else None. Invalid tokens share one
+    per-IP bucket, so guessing stays limited without throttling real customers."""
+    oid = token_order_id(request.headers.get('x-order-token',''))
+    if not oid:
+        return None
+    with connection() as db:
+        row = db.execute('SELECT business_id FROM orders WHERE id=?',(oid,)).fetchone()
+    return row['business_id'] if row else None
+
+
 def order_from_token(db, request):
     oid = token_order_id(request.headers.get('x-order-token',''))
     order = db.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone() if oid else None
@@ -263,7 +303,7 @@ def config():
 
 @app.post('/api/auth/register')
 def register(body: Register, request: Request):
-    rate_limit(request,'auth',12,900)
+    rate_limit(request,'auth')
     if len(body.password)<12:
         fail('Use a password with at least 12 characters.')
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',body.email):
@@ -282,7 +322,7 @@ def register(body: Register, request: Request):
 
 @app.post('/api/auth/login')
 def login(body: Login, request: Request):
-    rate_limit(request,'auth',12,900)
+    rate_limit(request,'auth')
     with connection() as db:
         business = db.execute('SELECT * FROM businesses WHERE email=?',(body.email.casefold(),)).fetchone()
         valid = check_password(body.password, business['password_hash'] if business else DUMMY_HASH)
@@ -295,7 +335,7 @@ def login(body: Login, request: Request):
 def demo_login(request: Request):
     if not DEMO:
         fail('Demo mode is disabled.',404)
-    rate_limit(request,'demo',30)
+    rate_limit(request,'demo')
     with connection() as db:
         business = db.execute("SELECT * FROM businesses WHERE id='demo-dapur-kita'").fetchone()
     return login_response(business)
@@ -380,7 +420,7 @@ def settings(body: Settings, business=Depends(authenticated)):
 
 @app.post('/api/owner/image')
 def upload_image(body: ImageUpload, request: Request, business=Depends(authenticated)):
-    rate_limit(request,'upload',30,3600)
+    rate_limit(request,'upload',business['id'])
     try:
         return {'image':save_image(body.data)}
     except ValueError as e:
@@ -524,12 +564,20 @@ def public_store(slug: str,date: str | None=None):
 
 @app.post('/api/public/store/{slug}/orders')
 def checkout(slug: str,body: Checkout,request: Request):
-    rate_limit(request,'checkout',20,3600)
     check_day(body.date,True)
     idem=request.headers.get('idempotency-key','')
     if not re.fullmatch(r'[A-Za-z0-9-]{16,80}',idem):
         fail('A valid idempotency key is required.')
     request_hash=hashlib.sha256(json.dumps(body.model_dump(),sort_keys=True).encode()).hexdigest()
+    with connection() as db:
+        biz=store_by_slug(db,slug)
+        prior=db.execute('SELECT * FROM idempotency WHERE business_id=? AND key=?',(biz['id'],idem)).fetchone()
+    # A retry of an order that already exists creates nothing, so it never counts toward the limit.
+    if prior:
+        if prior['request_hash']!=request_hash:
+            fail('This checkout key was already used for a different order.',409)
+        return {'token':receipt_token(prior['order_id']),'id':prior['order_id']}
+    rate_limit(request,'checkout',biz['id'])
     with connection() as db:
         db.execute('BEGIN IMMEDIATE')
         expire_orders(db)
@@ -590,7 +638,7 @@ def receipt(request: Request):
 
 @app.post('/api/public/payment-claim')
 def claim_payment(body: PaymentClaim,request: Request):
-    rate_limit(request,'claim',20,3600)
+    rate_limit(request,'claim',token_business(request))
     with connection() as db:
         db.execute('BEGIN IMMEDIATE')
         expire_orders(db)
@@ -685,7 +733,7 @@ def change_status(oid: str,body: StatusChange,business=Depends(authenticated)):
 
 @app.post('/api/public/feedback')
 def feedback(body: Feedback,request: Request):
-    rate_limit(request,'feedback',40,3600)
+    rate_limit(request,'feedback',token_business(request))
     with connection() as db:
         order,biz=order_from_token(db,request)
         if order['status']!='completed':

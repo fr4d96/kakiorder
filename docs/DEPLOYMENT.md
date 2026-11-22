@@ -14,7 +14,7 @@ Start with one application process on one persistent host behind a TLS reverse p
 | `PUBLIC_BASE_URL` | Current request origin | Public origin for customer links and QR codes; use HTTPS with no path prefix. |
 | `KAKIORDER_ENV` | Unset / local | Set to `production` for production guards and HSTS. |
 | `DEMO_MODE` | `0` | Set to `1` only for a synthetic demonstration server. |
-| `TRUSTED_PROXY_IPS` | Empty | Explicit comma-separated proxy IPs trusted by the runner for forwarded client IP/scheme. Never trust arbitrary clients. |
+| `TRUSTED_PROXY_IPS` | Empty | Explicit comma-separated proxy IPs trusted by the runner for forwarded client IP/scheme. **Required behind a reverse proxy**: without it every customer appears to share the proxy's IP, so per-IP rate limits apply to all of them together. Production mode logs a startup warning when it is empty. Never trust arbitrary clients. |
 
 A `.env.example` is supplied for reference. The Python runner does **not** automatically read `.env` files. Export these variables in the service manager or pass them with Docker's `--env-file` option.
 
@@ -61,7 +61,7 @@ For a simple consistent backup, stop the server, copy the whole data directory i
 
 The implementation includes salted scrypt passwords, hashed session tokens, business-scoped queries, custom-request-header and origin checks, image validation/re-encoding, no-store API responses, a content security policy, integer currency, transactional stock checks, idempotent checkout and a manual-payment audit log. Those safeguards do not constitute an independent penetration test or compliance certification.
 
-Before broad public use, obtain a security review; set up monitoring, safe error reporting, tested backups and incident procedures; assess abuse of guest ordering and account registration; and establish merchant verification and onboarding policies. The current registration endpoint is public. Add email verification, recovery, MFA, role separation, shared rate limiting and bot mitigation as appropriate. Basic IP limits can affect several customers on one shared network, so monitor and tune them responsibly.
+Before broad public use, obtain a security review; set up monitoring, safe error reporting, tested backups and incident procedures; assess abuse of guest ordering and account registration; and establish merchant verification and onboarding policies. The current registration endpoint is public. Add email verification, recovery, MFA, role separation, shared rate limiting and bot mitigation as appropriate. Basic IP limits can affect several customers on one shared network, so monitor and tune them responsibly. Limits are set in `RATE_LIMITS` in `server/app.py`: checkout 20/hour, payment claim 20/hour and feedback 40/hour per client IP *per business* (one busy kitchen does not block another; a retried checkout that already created its order is not counted; invalid receipt tokens share one per-IP bucket); sign-in/registration 12 per 15 minutes per IP across the platform; uploads 30/hour per IP per business.
 
 No automatic purge of expired sessions, old uploads, abandoned idempotency records, screenshots or historical personal data is implemented. Establish a retention and deletion procedure and disk-space monitoring. Do not expose owner sessions, private links, screenshots or database contents in logs or third-party analytics.
 

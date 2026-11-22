@@ -132,7 +132,7 @@ storefront hero redesign (M1).
 
 ## 7. Findings, ordered by severity
 
-**H1. Rate limits are per client IP across the whole platform, not per business.**
+**H1 (FIXED in the follow-up commit, see section 12). Rate limits were per client IP across the whole platform, not per business.**
 `server/app.py` `rate_limit()` keys buckets by `(scope, ip)`: checkout 20/hour,
 auth 12/15 min, payment claim 20/hour, feedback 40/hour. Reproduced: from one IP,
 the 21st checkout returned 429 even though orders alternated between two different
@@ -278,3 +278,29 @@ business B, that a replayed idempotency key never returns 429 or creates a secon
 order, and that the existing 28 tests plus all browser scripts still pass. Exact
 limit values stay as they are unless you decide otherwise: that is a product/abuse
 policy choice.
+
+## 12. Follow-up in the same session: H1 fixed
+
+Implemented the recommended task. In `server/app.py`:
+
+- Limits are named in `RATE_LIMITS`. Values are unchanged (a policy decision for
+  you): checkout 20/h, claim 20/h, feedback 40/h, auth 12/15 min, upload 30/h,
+  demo 30/min.
+- Buckets are keyed `(scope, partition, ip)`. Checkout is partitioned by business,
+  and upload by the owner's business. Claim/feedback use the business of a validly
+  signed receipt token (`token_business`); invalid tokens share one per-IP bucket,
+  so guessing stays limited. Auth stays platform-wide per IP (no business context
+  at sign-in).
+- Checkout resolves the store and checks the idempotency key *before* the limit.
+  A replay of an existing order returns it without counting. The original
+  in-transaction re-check is kept for concurrent retries.
+- `proxy_warning()` logs a startup warning when `KAKIORDER_ENV=production` and
+  `TRUSTED_PROXY_IPS` is empty (verified by starting `run.py` both ways).
+- 4 new pytest cases; all failed before the change and pass after. Suite: 32 passed.
+  ui_regression, mobile_layout_test, ui_api_smoke and live_http_smoke re-run green.
+- DEPLOYMENT.md updated: `TRUSTED_PROXY_IPS` is required behind a proxy, and the
+  limits are listed.
+
+Still open: auth (12/15 min per IP) can still affect many owners behind one carrier
+NAT. Limits remain process-local (single instance only). Shared-store limiting,
+bot mitigation and limit values need a product/ops decision.

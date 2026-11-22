@@ -92,3 +92,6 @@ over real HTTP: 7 checks passed (cookie flags, `/order/<slug>` checkout, pickup
 fulfilment and feedback, DuitNow claim -> pending_review -> manual owner
 confirmation, owner-only screenshot, logout revocation). It is not an HTTPS, proxy,
 deployment or payment-provider test. Details: `docs/handoff/CLAUDE_SESSION_01.md`.
+
+After the rate-limit change, `python -m pytest -q` reports **32 passed** (4 new
+rate-limit/proxy-warning cases), and all five browser scripts pass again.
