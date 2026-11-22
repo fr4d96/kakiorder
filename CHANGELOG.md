@@ -15,6 +15,10 @@
   change any date in Menu. Customer links (no ?date) open on the next published menu still
   taking orders. Storefront shows "Menu for Tue, 24 Nov - Order by Mon, 23 Nov, 8:00 pm".
   Additive migration; existing dates keep their same-day cutoff. Demo kept in step.
+- Customer storefront shows one menu: the next date from tomorrow onward still taking
+  orders (never today's). Removed the customer search box, Today/Tomorrow chips and date
+  picker. "Track your latest order" now survives closing the browser and shows the menu
+  date. Deadline choices are 1-3 days before (existing same-day dates still display).
 - Dev-only iPhone 17 device-frame preview at `/dev/iphone-17`, enabled with
   `KAKIORDER_DEVICE_FRAME=1` (allows same-origin framing only; refused in production).
 - Rate limits for checkout, payment claims, feedback and uploads now apply per

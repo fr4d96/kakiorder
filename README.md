@@ -7,7 +7,7 @@
 The customer storefront and owner workspace have been rebuilt for phones first.
 The runnable app now includes five-tab bottom navigation; order/payment cards;
 scrollable editing and checkout sheets; sticky cart, add-dish and save actions;
-dish search; Today/Tomorrow shortcuts; a preparation list; retained checkout drafts;
+a single next-orderable menu for customers; Today/Tomorrow shortcuts for owners; a preparation list; retained checkout drafts;
 and explicit manual-payment labels. Tablet and desktop layouts expand from the
 phone experience instead of shrinking a desktop dashboard.
 
@@ -71,7 +71,7 @@ Choose **Create a business**, add your business and publish a menu. Demo access 
 
 **Daily menus.** Add and edit dishes, prices in Malaysian ringgit, descriptions, categories, food photos and daily portion limits. Import a CSV or copy another day's menu. Publish/unpublish individual dates and set an order deadline for each date in Malaysia time: the same day, or 1-3 days before at a chosen time (new kitchens default to the day before at 8 pm, for pre-ordered home-cooked meals). Customer links open on the next menu still taking orders. Menus can be scheduled up to 90 days ahead. Hide individual dishes without deleting historical order records. Built-in food illustrations are placeholders; replace them with accurate photos of your own dishes.
 
-**Customer ordering.** Phone-first menu with search, category filters, quantity controls, persistent cart, stock checks, customer name and phone, notes and pickup instructions. No customer account is required. Every business gets a stable ordering link and a downloadable ordering QR. WhatsApp sharing is available for a public, non-local ordering URL. Server-side pricing, transactional stock reservations and duplicate-submission protection are included.
+**Customer ordering.** Phone-first storefront showing one menu (the next one still taking orders, never today's), category filters, quantity controls, persistent cart, stock checks, customer name and phone, notes and pickup instructions. No customer account is required. Every business gets a stable ordering link and a downloadable ordering QR. WhatsApp sharing is available for a public, non-local ordering URL. Server-side pricing, transactional stock reservations and duplicate-submission protection are included.
 
 **Delivery (optional).** In More > Kitchen & payment settings, turn on **Offer delivery** and describe it for customers (for example, free delivery to selected areas). Checkout then offers Pickup or Delivery; delivery requires a full address (at least 10 characters), validated on the server. The kitchen arranges the delivery itself. Order cards, the receipt and the CSV export show the address. Pay-at-pickup becomes pay on delivery for delivery orders.
 

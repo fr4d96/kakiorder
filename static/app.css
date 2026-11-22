@@ -41,3 +41,4 @@ dialog{padding:0;border:0;border-radius:24px 24px 0 0;width:100%;max-width:100%;
 .field-inline select{width:100%;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font-size:16px}
 .deadline-row select,.deadline-row input{border:1px solid #dbe2d1;border-radius:11px;background:#fff;color:var(--ink);padding:12px}
 .cutoff-details>div{flex-wrap:wrap}.cutoff-details .field-inline{min-width:132px}
+.track-link>span{display:flex;flex-direction:column;gap:1px}.track-link small{font-size:12px;color:#4f6047}

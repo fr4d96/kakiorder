@@ -134,13 +134,13 @@ def test_csrf_header_and_cross_origin_are_blocked():
 
 def test_draft_hidden_publish_visible_and_hidden_item_not_orderable():
     c,b=business();iid,body=dish(c)
-    assert c.get('/api/public/store/'+b['slug']).json()['items']==[]
+    assert c.get('/api/public/store/'+b['slug']+'?date='+DAY).json()['items']==[]
     publish(c)
-    result=c.get('/api/public/store/'+b['slug']).json()
+    result=c.get('/api/public/store/'+b['slug']+'?date='+DAY).json()
     assert len(result['items'])==1 and result['can_order']
     assert 'email' not in result['business']
     c.put('/api/owner/items/'+iid,json={**body,'available':False})
-    assert c.get('/api/public/store/'+b['slug']).json()['items']==[]
+    assert c.get('/api/public/store/'+b['slug']+'?date='+DAY).json()['items']==[]
     assert checkout(c,b,iid).status_code==409
 
 
@@ -592,8 +592,14 @@ def test_storefront_opens_on_the_next_menu_still_taking_orders(monkeypatch):
     assert store['date']==d2 and store['can_order']
     explicit=client().get(f"/api/public/store/{b['slug']}?date={d1}").json()
     assert explicit['date']==d1 and not explicit['can_order']
-    c2,b2=business()  # nothing open: fall back to today
-    assert client().get('/api/public/store/'+b2['slug']).json()['date']==today_
+    at_malaysia_time(monkeypatch,today_,'09:00')  # a same-day menu for today is open, but never shown
+    c3,b3=business();dish(c3,day=today_)
+    assert c3.put('/api/owner/menu',json={'date':today_,'published':True,'cutoff':'23:59','cutoff_days_before':0}).status_code==200
+    assert client().get(f"/api/public/store/{b3['slug']}?date={today_}").json()['can_order']
+    assert client().get('/api/public/store/'+b3['slug']).json()['date']==d1
+    c2,b2=business()  # nothing open: show tomorrow's menu (not published yet), never today's
+    fallback=client().get('/api/public/store/'+b2['slug']).json()
+    assert fallback['date']==d1 and not fallback['published'] and not fallback['can_order']
 
 
 def test_kitchen_default_deadline_applies_to_new_dates_and_owner_can_override():

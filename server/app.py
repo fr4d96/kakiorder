@@ -329,14 +329,16 @@ def with_deadline(md, day):
 
 
 def next_orderable_day(db, biz):
-    """The storefront opens on the first published menu still taking orders, so a link shared
-    the evening before lands on tomorrow's menu rather than today's closed one."""
+    """The storefront shows one menu: the first published menu still taking orders, so a link
+    shared the evening before lands on tomorrow's menu. With none open, it shows tomorrow's
+    (closed or not yet published), never today's: kitchens cook pre-ordered food."""
     for r in db.execute('''SELECT m.date,m.cutoff,m.cutoff_days_before FROM menu_days m
             WHERE m.business_id=? AND m.published=1 AND m.date>=? AND EXISTS(SELECT 1 FROM menu_items i
-            WHERE i.business_id=m.business_id AND i.date=m.date AND i.available=1) ORDER BY m.date LIMIT 30''',(biz['id'],today())):
+            WHERE i.business_id=m.business_id AND i.date=m.date AND i.available=1) ORDER BY m.date LIMIT 30''',
+            (biz['id'],(now().date()+timedelta(days=1)).isoformat())):
         if ordering_open(r['date'],r['cutoff'],r['cutoff_days_before']):
             return r['date']
-    return today()
+    return (now().date()+timedelta(days=1)).isoformat()
 
 
 def share_link(request, biz):

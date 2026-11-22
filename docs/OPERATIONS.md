@@ -7,7 +7,7 @@
 3. In **More > Kitchen & payment settings**, review your business name, location and pickup instructions. Enable payment at pickup and/or configure your merchant QR. Only upload a QR issued for your business. A QR upload is an image upload, not automated merchant-identity or QR-content verification: test it in the actual wallet before use.
 4. Use **Share menu** to copy the ordering link or download its QR. Confirm the link works from another device using mobile data. Localhost and private network URLs do not work for the general public.
 
-Customers can select a published date from today onward; the plain ordering link opens on the first published menu whose deadline has not passed (so a link shared on Sunday evening opens Tuesday's menu once Monday's has closed). Menu dates, cutoffs and timestamps use Asia/Kuala_Lumpur. Future pickup times are conveyed through your own pickup instructions; the app does not allocate timeslots or enforce opening hours beyond the daily ordering cutoff.
+Customers see one menu and cannot pick dates: the ordering link opens the first published menu from tomorrow onward whose deadline has not passed (on Sunday before 8 pm that is Monday's; after 8 pm, Tuesday's if you have published it). Today's menu is never shown to customers; if nothing is open they see tomorrow's menu as closed or not yet published. Use the owner's Preview menu to check any date. Menu dates, cutoffs and timestamps use Asia/Kuala_Lumpur. Future pickup times are conveyed through your own pickup instructions; the app does not allocate timeslots or enforce opening hours beyond the daily ordering cutoff.
 
 ## Stock and changes
 

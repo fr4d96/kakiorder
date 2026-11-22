@@ -9,7 +9,7 @@ source/code-and-test snapshot, not an external security or financial certificati
 | --- | --- |
 | Accounts | Business registration/login/logout; isolated business data; demo login only when enabled |
 | Menus | Per-day dishes, photos, categories, prices/stock, visibility, publish, per-date order deadline (N days before at HH:MM; default day before 20:00), next-open-menu link, CSV import, copy day |
-| Customer ordering | Public business link, ordering QR, search/categories, cart, stock-checked checkout, notes, private receipts |
+| Customer ordering | Public business link, ordering QR, one next-orderable menu (no search or date picker), categories, cart, stock-checked checkout, notes, private receipts |
 | Payment review | Uploaded merchant QR; reference and optional screenshot; owner confirm/reject; pay-at-pickup |
 | Fulfilment | New, preparing, ready, completed and cancellation under existing payment guards |
 | Delivery | Optional per business; checkout choice Pickup/Delivery; address required server-side; shown on receipt, order cards, details sheet (Open in Maps) and CSV export |
@@ -35,7 +35,8 @@ source/code-and-test snapshot, not an external security or financial certificati
 - Pending/paid orders cannot just be cancelled through the existing status endpoint.
   Paid-order cancellation needs a separately managed refund; refunds are not built.
 - Demo/browser state is not the production data store and does not sync across devices.
-- Latest-receipt recovery is limited to the same browser session, not a customer account.
+- "Track your latest order" is kept in the customer's browser storage on that phone (labelled with
+  the menu date), so it survives closing the browser; it is not a customer account or cross-device.
 
 ## Not implemented
 

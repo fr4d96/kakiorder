@@ -17,7 +17,7 @@ payments use readable cards, not horizontally scrolling tables. Order status
 transitions can be performed directly from a card where permitted by the backend.
 
 Daily menus use stock cards, a quick availability switch, Today/Tomorrow shortcuts,
-a native date picker, a fixed Add a dish action and an editable order deadline (same day or 1-3 days before, at a time). CSV import
+a native date picker, a fixed Add a dish action and an editable order deadline (1-3 days before, at a time). CSV import
 and copying a previous date are in Menu tools. Publishing remains explicit.
 
 ## Prep list
@@ -33,12 +33,13 @@ scheduler, an ingredient inventory system or a forecast. It adds no database tab
 
 ## Customer flow
 
-The storefront now has compact kitchen information, pickup details, day shortcuts,
-search, category filters, food cards, inline quantity controls and a fixed cart
+The storefront now has compact kitchen information, pickup details, one menu (the next
+one still taking orders; no day shortcuts, date picker or search, since daily menus are small), category filters, food cards, inline quantity controls and a fixed cart
 action on phones. Cart and checkout open in scrollable bottom sheets with anchored
 actions. Checkout fields are retained in memory when returning to edit the cart.
-The last private order link can be reopened from the menu within the same browser
-session. It is not a cross-device order-history account.
+The last private order link ("Track your latest order", labelled with its menu date) is kept
+in that phone's browser storage, so it survives closing the browser. It is not a
+cross-device order-history account.
 
 The separate payment transaction claim form, receipt status timeline and
 completed-order feedback flow are retained. The sample kitchen never processes a

@@ -116,7 +116,9 @@ def main():
             # menu, so the plain link must open on the next menu still taking orders.
             customer.goto(f'{base}/order/{slug}')
             expect(customer.get_by_role('heading', name='Menu for', exact=False)).to_be_visible()
-            expect(customer.get_by_label('Order menu date', exact=True)).to_have_value(SERVICE_DAY)
+            service_label = 'Menu for ' + datetime.fromisoformat(SERVICE_DAY).strftime('%a, %-d %b')  # e.g. Menu for Tue, 24 Nov
+            expect(customer.locator('.shop-section-title')).to_contain_text(service_label)
+            assert customer.get_by_role('searchbox').count() == 0 and customer.locator('.shop-main input[type=date]').count() == 0
             customer.get_by_role('button', name='Add Nasi Lemak Live to order', exact=True).click()
             customer.get_by_role('button', name='View your order', exact=True).click()
             customer.get_by_role('button', name='Continue to checkout', exact=True).click()
@@ -128,6 +130,16 @@ def main():
             expect(customer.get_by_text('RM 12.90 to pay at pickup.', exact=True)).to_be_visible()
             token = customer.evaluate('decodeURIComponent(location.hash.slice(9))')
             assert customer.request.get(base + '/api/owner/state', headers=H).status == 401
+            # Coming back later in a fresh tab (sessionStorage is per tab): the link must still be there.
+            later = customer_ctx.new_page()
+            later.on('pageerror', lambda e: errors.append(str(e)))
+            later.goto(f'{base}/order/{slug}')
+            track = later.get_by_role('link', name='Track your latest order', exact=False)
+            expect(track).to_contain_text('For ')
+            track.click()
+            later.wait_for_selector('.receipt-main')
+            expect(later.get_by_text('Nasi Lemak Live', exact=False).first).to_be_visible()
+            later.close()
             passed('Customer link opens on the next open pre-order menu; orders over HTTP; cannot read owner data')
 
             # Owner fulfils the pickup order through the real UI.

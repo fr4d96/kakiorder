@@ -108,3 +108,9 @@ After pre-order deadlines: **42 passed** (3 new deadline tests with a frozen Mal
 day before. `ui_api_smoke.py` and `live_http_smoke.py` publish the menu two days ahead (its
 deadline is always in the future) and the live test checks that the plain `/order/<slug>` link
 opens on that date. All five browser scripts pass.
+
+After the one-menu storefront: 42 passed (the storefront test now also proves an open same-day
+menu for today is never shown by default; the draft/visibility test reads today's menu by
+explicit date). ui_regression's search scenario became "one menu with categories, no search box
+or date picker"; live_http_smoke checks the latest-order link from a fresh tab. All browser
+scripts pass.

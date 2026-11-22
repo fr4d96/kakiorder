@@ -21,7 +21,7 @@ management. The app is not a marketplace holding merchants' funds.
 
 Phone-first is a product requirement, not a breakpoint afterthought. The owner uses
 Today / Orders / Menu / Payments / More bottom navigation. The customer uses a compact
-storefront, search/categories, quantity controls, a sticky cart and bottom-sheet
+storefront showing only the next orderable menu, categories, quantity controls, a sticky cart and bottom-sheet
 checkout. Larger layouts are enhancements, not the primary design.
 
 The visual identity already exists: a warm food-business interface, green primary

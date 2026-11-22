@@ -8,7 +8,8 @@
 - MYR amounts are integer sen; business dates use Asia/Kuala_Lumpur.
 - First target: homemade meals pre-ordered the day before. Each menu date has an order
   deadline "N days before at HH:MM" (new kitchens default to the day before at 20:00); the
-  menu date is the delivery/pickup day. Customer links open on the next menu still open.
+  menu date is the delivery/pickup day. The customer storefront shows ONE menu: the next date
+  from tomorrow onward still taking orders (never today's), with no search box or date picker.
 - Orders are pickup, or kitchen-run delivery when the business enables it in settings
   (customer must enter an address; no couriers, zones, fees or tracking). A future roadmap
   is not a claim that features exist.
