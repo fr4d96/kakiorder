@@ -25,6 +25,8 @@ def seed_demo():
             (bid, 'demo@kakiorder.local', hash_password(secrets.token_urlsafe(32)), 'Nadia', 'Dapur Kita',
              'dapur-kita', 'Your neighbourhood kitchen. Made fresh, with a little extra love.',
              'Lot 12, Jalan SS 15/4, Subang Jaya', 'Collect at our counter. We will confirm your pickup time.', 'Dapur Kita', 1, timestamp()))
+        db.execute("UPDATE businesses SET allow_delivery=1, delivery_info=? WHERE id=?",
+                   ('Free delivery to selected areas in Subang Jaya. We deliver it ourselves.', bid))
         for back, count in zip(range(6,-1,-1), [14,19,16,23,20,27,32]):
             day = (now().date() - timedelta(days=back)).isoformat()
             db.execute('INSERT INTO menu_days(business_id,date,published) VALUES(?,?,1)', (bid, day))
@@ -46,12 +48,16 @@ def seed_demo():
                 amount = sum(FOODS[i][3]*q for i,q in lines)
                 created = day + f'T{9+j//6:02d}:{(j*7)%60:02d}:00+08:00'
                 method = 'duitnow' if j%4 else 'pickup'
+                delivery = j % 5 == 2
+                address = f'No. {10+j}, Jalan SS 15/{j%8+1}, Subang Jaya (sample address)' if delivery else ''
                 db.execute('''INSERT INTO orders(id,code,business_id,date,customer_name,phone,amount_sen,status,payment_method,
-                    payment_status,payment_reference,verified_reference,verification_source,created_at,paid_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                    payment_status,payment_reference,verified_reference,verification_source,created_at,paid_at,
+                    fulfilment,delivery_address)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                     (oid,f'KO-{back}{j+100:04d}',bid,day,names[j%len(names)],'010-000 0000',amount,state,method,pstate,
                      f'DEMO-{back}-{j}' if pstate!='unpaid' else '',f'DEMO-{back}-{j}' if pstate=='paid' else None,
-                     'sample' if pstate=='paid' else '',created,created if pstate=='paid' else None))
+                     'sample' if pstate=='paid' else '',created,created if pstate=='paid' else None,
+                     'delivery' if delivery else 'pickup',address))
                 for i,q in lines:
                     db.execute('INSERT INTO order_lines(order_id,item_id,name,quantity,unit_sen) VALUES(?,?,?,?,?)',
                                (oid,ids[i],FOODS[i][0],q,FOODS[i][3]))

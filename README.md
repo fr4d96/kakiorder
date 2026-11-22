@@ -73,6 +73,8 @@ Choose **Create a business**, add your business and publish a menu. Demo access 
 
 **Customer ordering.** Phone-first menu with search, category filters, quantity controls, persistent cart, stock checks, customer name and phone, notes and pickup instructions. No customer account is required. Every business gets a stable ordering link and a downloadable ordering QR. WhatsApp sharing is available for a public, non-local ordering URL. Server-side pricing, transactional stock reservations and duplicate-submission protection are included.
 
+**Delivery (optional).** In More > Kitchen & payment settings, turn on **Offer delivery** and describe it for customers (for example, free delivery to selected areas). Checkout then offers Pickup or Delivery; delivery requires a full address (at least 10 characters), validated on the server. The kitchen arranges the delivery itself. Order cards, the receipt and the CSV export show the address. Pay-at-pickup becomes pay on delivery for delivery orders.
+
 **Order management.** View/search order cards and aggregate dishes in Orders > Prep list; move them through new, preparing, ready and completed. Review payments and payment screenshots. Download daily orders as CSV. Customers can revisit their private receipt link to check status. There is no SMS, email or push delivery service; tell customers to keep their link.
 
 **Analytics.** Selected-day orders, portions and confirmed paid order value; a seven-day portions chart; popular dishes; likes, dislikes, approval rates and customer comments. Feedback is accepted only for dishes in the customer's completed order. Low sales are never treated as negative feedback. See `docs/OPERATIONS.md` for exact definitions.
@@ -165,6 +167,6 @@ demo.html                  Ready-to-open standalone demo
 
 ## Scope and limitations
 
-This is a functional MVP, not an independently security-audited payment or commerce platform. It is pickup-only. It does not include delivery logistics, tax calculation, invoicing, refunds, automatic bank reconciliation, staff roles, subscription billing, email verification, password reset, MFA or automated data-retention/deletion tooling. The owner should establish pickup times, cancellation terms, food/allergen information and privacy practices suitable for the business before launch.
+This is a functional MVP, not an independently security-audited payment or commerce platform. Orders are pickup, or optional kitchen-run delivery: the business switches delivery on in settings and customers must enter an address. It does not include delivery logistics (couriers, zones, distance-based fees or rider tracking), tax calculation, invoicing, refunds, automatic bank reconciliation, staff roles, subscription billing, email verification, password reset, MFA or automated data-retention/deletion tooling. The owner should establish pickup times, cancellation terms, food/allergen information and privacy practices suitable for the business before launch.
 
 The database and local file storage are suitable for an initial single-instance deployment. They are not a multi-region or horizontally scaled architecture. The standalone demo is for evaluation only and is not an authentication or payment security boundary.

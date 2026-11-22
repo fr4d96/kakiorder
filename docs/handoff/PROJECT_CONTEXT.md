@@ -30,7 +30,9 @@ unless a specific design change is requested. Illustrations are placeholders, no
 merchant-supplied food photography or evidence of ingredients/allergens.
 
 Prices are MYR in integer sen. Service dates and cutoffs use Asia/Kuala_Lumpur.
-The current scope is pickup, not delivery, table ordering or subscription billing.
+The current scope is pickup plus optional kitchen-run delivery (added 22 Nov 2026 after a real
+Teluk Intan WhatsApp-group example: the kitchen delivers free to selected areas). There are no
+couriers, delivery zones, fees, tracking, table ordering or subscription billing.
 
 ## Architecture at a glance
 

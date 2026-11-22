@@ -120,7 +120,30 @@ def init_db():
             action TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL
         );
         ''')
+        migrate(db)
         db.commit()
+
+
+# Columns added after the first release. Additive only: ALTER TABLE ADD COLUMN never
+# rewrites existing rows, and each column is added once, so this is safe to rerun.
+ADDED_COLUMNS = {
+    'businesses': [
+        ('allow_delivery', "INTEGER NOT NULL DEFAULT 0"),
+        ('delivery_info', "TEXT NOT NULL DEFAULT ''"),
+    ],
+    'orders': [
+        ('fulfilment', "TEXT NOT NULL DEFAULT 'pickup' CHECK(fulfilment IN ('pickup','delivery'))"),
+        ('delivery_address', "TEXT NOT NULL DEFAULT ''"),
+    ],
+}
+
+
+def migrate(db):
+    for table, columns in ADDED_COLUMNS.items():
+        existing = {row[1] for row in db.execute(f'PRAGMA table_info({table})')}
+        for name, declaration in columns:
+            if name not in existing:
+                db.execute(f'ALTER TABLE {table} ADD COLUMN {name} {declaration}')
 
 
 def hash_password(password):
@@ -152,7 +175,7 @@ def token_order_id(token):
 
 def public_business(row):
     keys = ('id', 'name', 'slug', 'description', 'address', 'pickup_info', 'merchant_name',
-            'payment_qr', 'accepting_orders', 'allow_pickup_payment', 'is_demo')
+            'payment_qr', 'accepting_orders', 'allow_pickup_payment', 'allow_delivery', 'delivery_info', 'is_demo')
     return {k: row[k] for k in keys}
 
 

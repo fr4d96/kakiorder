@@ -175,6 +175,40 @@ def main():
             assert r['payment_status'] == 'paid' and r['verification_source'] == 'manual_owner'
             passed('QR path: unpaid -> claim is pending_review only; screenshot owner-only; paid needs statement check')
 
+            # Delivery: the owner switches it on in Settings; the customer must give an address.
+            owner.evaluate('location.hash="settings"')
+            owner.locator('input[name=allow_delivery]').check()
+            owner.get_by_label('Delivery details for customers', exact=True).fill('Free delivery to selected areas in Teluk Intan.')
+            owner.get_by_role('button', name='Save kitchen settings', exact=True).click()
+            expect(owner.get_by_text('Kitchen settings saved.', exact=False)).to_be_visible()
+            assert owner.request.get(base + '/api/owner/state', headers=H).json()['business']['allow_delivery']
+            customer.goto(f'{base}/order/{slug}')
+            expect(customer.get_by_text('Pickup or delivery', exact=True).first).to_be_visible()
+            customer.get_by_role('button', name='Add Nasi Lemak Live to order', exact=True).click()
+            customer.get_by_role('button', name='View your order', exact=True).click()
+            customer.get_by_role('button', name='Continue to checkout', exact=True).click()
+            customer.get_by_label('Your name', exact=True).fill('Delivery Customer')
+            customer.get_by_label('Mobile number', exact=True).fill('0123456789')
+            expect(customer.locator('#f-delivery')).to_be_hidden()  # pickup is the default
+            customer.locator('input[name=fulfilment][value=delivery]').check()
+            expect(customer.get_by_label('Delivery address', exact=True)).to_be_visible()
+            customer.locator('input[name=payment_method][value=pickup]').check()
+            customer.locator('input[name=privacy]').check()
+            customer.get_by_role('button', name='Place order', exact=False).click()
+            expect(customer.get_by_text('Enter your full delivery address', exact=False).first).to_be_visible()
+            assert customer.locator('.receipt-main').count() == 0, 'order must not be placed without an address'
+            address = 'No. 12, Jalan Merdeka, Taman Sentosa, Teluk Intan'
+            customer.get_by_label('Delivery address', exact=True).fill(address)
+            customer.get_by_role('button', name='Place order', exact=False).click()
+            customer.wait_for_selector('.receipt-main')
+            expect(customer.get_by_text('DELIVERY TO', exact=True)).to_be_visible()
+            expect(customer.get_by_text(address, exact=True)).to_be_visible()
+            expect(customer.get_by_text('RM 12.90 to pay on delivery.', exact=True)).to_be_visible()
+            owner.evaluate('location.hash="overview"')
+            owner.evaluate('location.hash="orders"')
+            expect(owner.locator('.order-address', has_text=address)).to_be_visible()
+            passed('Delivery: owner enables it; checkout requires an address; receipt and order card show it')
+
             # Logout really revokes the server session, not only the browser cookie.
             stolen = next(c for c in owner_ctx.cookies() if c['name'] == 'ko_session')
             assert owner.request.post(base + '/api/auth/logout', headers=H, data={}).ok

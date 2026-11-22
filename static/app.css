@@ -28,3 +28,11 @@ dialog{padding:0;border:0;border-radius:24px 24px 0 0;width:100%;max-width:100%;
 @media(min-width:1450px){.page-main{padding:30px 48px}.view-menu,.view-settings{padding-bottom:110px}.home-metrics{grid-template-columns:1.2fr 1fr}.dashboard-grid{grid-template-columns:1.2fr 1fr}.food-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.food-row>.food-art{width:75px;height:75px;flex-basis:75px}.food-card{padding:17px}.food-card h3{font-size:15px}.order-card-list:not(.home-orders .order-card-list){grid-template-columns:repeat(3,minmax(0,1fr))}.order-card-main>.icon{display:none}.order-amount{font-size:14px}.order-card-bottom>.btn{font-size:11px}.payment-reference{font-size:10px}.preference-list{grid-template-columns:repeat(3,minmax(0,1fr))}.comment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.preference-name h3{font-size:15px}.preference-votes>small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media print{.sidebar,.topbar,.bottom-nav,.page-action-dock,.page-footer,.customer-dock,.shop-header,.demo-banner,.workspace-demo,#toasts,.export-row{display:none!important}.shell{margin:0}.page-main{padding:0}.panel,.order-card,.food-card,.preference-card{break-inside:avoid;box-shadow:none}.order-card-list,.food-grid,.preference-list{grid-template-columns:repeat(2,minmax(0,1fr))}body{background:white}.revenue-card,.payment-summary{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* Delivery (pickup or delivery). The address field is hidden while Pickup is chosen; browsers without :has() simply keep it visible. */
+#checkout-form:has(input[name=fulfilment][value=pickup]:checked) .delivery-field{display:none}
+.delivery-field textarea{min-height:84px}
+.order-address{display:flex;gap:6px;align-items:flex-start;font-size:13px;color:#3f4b3a;line-height:1.5;margin-top:8px;overflow-wrap:anywhere;text-align:left}
+.order-address .icon{width:16px;height:16px;flex:0 0 16px;margin-top:2px;color:#4f6f3f}
+.detail-meta .detail-wide{grid-column:1/-1}
+.maps-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:var(--green-dark)}
+.maps-link .icon{width:16px;height:16px}

@@ -6,7 +6,9 @@
 - Both owners and customers use phones first. Keep Today / Orders / Menu / Payments /
   More bottom navigation, readable cards, large touch actions and sticky cart/sheets.
 - MYR amounts are integer sen; business dates use Asia/Kuala_Lumpur.
-- The app is pickup-only. A future roadmap is not a claim that features exist.
+- Orders are pickup, or kitchen-run delivery when the business enables it in settings
+  (customer must enter an address; no couriers, zones, fees or tracking). A future roadmap
+  is not a claim that features exist.
 
 ## Read first
 `README.md`, `docs/MOBILE-FIRST.md`, `docs/handoff/PROJECT_CONTEXT.md`,

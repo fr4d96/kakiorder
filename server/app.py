@@ -186,6 +186,8 @@ class Settings(Model):
     payment_qr: str = Field(max_length=100)
     accepting_orders: bool
     allow_pickup_payment: bool
+    allow_delivery: bool = False
+    delivery_info: str = Field(default='',max_length=250)
 
 
 class Line(Model):
@@ -199,6 +201,8 @@ class Checkout(Model):
     phone: str = Field(min_length=8,max_length=25,pattern=r'^[+\d\s()\-]+$')
     notes: str = Field(default='',max_length=500)
     payment_method: Literal['duitnow','pickup']
+    fulfilment: Literal['pickup','delivery'] = 'pickup'
+    delivery_address: str = Field(default='',max_length=300)
     items: list[Line] = Field(min_length=1,max_length=50)
 
 
@@ -574,6 +578,10 @@ def checkout(slug: str,body: Checkout,request: Request):
     idem=request.headers.get('idempotency-key','')
     if not re.fullmatch(r'[A-Za-z0-9-]{16,80}',idem):
         fail('A valid idempotency key is required.')
+    if body.fulfilment=='delivery' and len(body.delivery_address)<10:
+        fail('Enter your full delivery address (house number, street and area).')
+    if body.fulfilment=='pickup':
+        body.delivery_address=''
     request_hash=hashlib.sha256(json.dumps(body.model_dump(),sort_keys=True).encode()).hexdigest()
     with connection() as db:
         biz=store_by_slug(db,slug)
@@ -603,6 +611,8 @@ def checkout(slug: str,body: Checkout,request: Request):
             fail('This kitchen has not configured its merchant QR yet.',409)
         if body.payment_method=='pickup' and not biz['allow_pickup_payment']:
             fail('Pay on pickup is not available.',409)
+        if body.fulfilment=='delivery' and not biz['allow_delivery']:
+            fail('This kitchen does not deliver. Please choose pickup.',409)
         items={x['id']:x for x in menu_items(db,biz['id'],body.date)}
         seen=set()
         total=0
@@ -621,14 +631,14 @@ def checkout(slug: str,body: Checkout,request: Request):
         oid=secrets.token_hex(16)
         code='KO-'+secrets.token_hex(3).upper()
         expiry=(now()+timedelta(minutes=30)).isoformat(timespec='seconds') if body.payment_method=='duitnow' else None
-        db.execute('''INSERT INTO orders(id,code,business_id,date,customer_name,phone,notes,amount_sen,payment_method,created_at,expires_at,payment_qr_snapshot,merchant_name_snapshot)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',(oid,code,biz['id'],body.date,body.customer_name,body.phone,body.notes,total,body.payment_method,timestamp(),expiry,biz['payment_qr'],biz['merchant_name']))
+        db.execute('''INSERT INTO orders(id,code,business_id,date,customer_name,phone,notes,amount_sen,payment_method,created_at,expires_at,payment_qr_snapshot,merchant_name_snapshot,fulfilment,delivery_address)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',(oid,code,biz['id'],body.date,body.customer_name,body.phone,body.notes,total,body.payment_method,timestamp(),expiry,biz['payment_qr'],biz['merchant_name'],body.fulfilment,body.delivery_address))
         for line in body.items:
             item=items[line.item_id]
             db.execute('INSERT INTO order_lines(order_id,item_id,name,quantity,unit_sen) VALUES(?,?,?,?,?)',
                        (oid,item['id'],item['name'],line.quantity,item['price_sen']))
         db.execute('INSERT INTO idempotency VALUES(?,?,?,?,?)',(biz['id'],idem,request_hash,oid,timestamp()))
-        audit(db,biz['id'],oid,'order_created',body.payment_method)
+        audit(db,biz['id'],oid,'order_created',body.payment_method+' / '+body.fulfilment)
         db.commit()
     return {'token':receipt_token(oid),'id':oid}
 
@@ -758,16 +768,17 @@ def export(date: str | None=None,business=Depends(authenticated)):
     day=check_day(date or today())
     stream=io.StringIO(newline='')
     writer=csv.writer(stream)
-    writer.writerow(['Order','Menu date','Customer','Phone','Dish','Portions','Unit price MYR','Line value MYR','Order status','Payment status','Verification'])
+    writer.writerow(['Order','Menu date','Customer','Phone','Dish','Portions','Unit price MYR','Line value MYR','Order status','Payment status','Verification','Fulfilment','Delivery address'])
     def cell(value):
         value=str(value)
         return "'"+value if value.lstrip().startswith(('=','+','-','@')) or value.startswith(('\t','\r','\n')) else value
     with connection() as db:
-        for r in db.execute('''SELECT o.code,o.date,o.customer_name,o.phone,l.name,l.quantity,l.unit_sen,
+        for r in db.execute('''SELECT o.code,o.date,o.customer_name,o.phone,o.fulfilment,o.delivery_address,l.name,l.quantity,l.unit_sen,
             o.status,o.payment_status,o.verification_source FROM orders o JOIN order_lines l ON l.order_id=o.id
             WHERE o.business_id=? AND o.date=? ORDER BY o.created_at DESC''',(business['id'],day)):
             writer.writerow([cell(x) for x in [r['code'],r['date'],r['customer_name'],r['phone'],r['name'],r['quantity'],
-                f"{r['unit_sen']/100:.2f}",f"{r['unit_sen']*r['quantity']/100:.2f}",r['status'],r['payment_status'],r['verification_source']]])
+                f"{r['unit_sen']/100:.2f}",f"{r['unit_sen']*r['quantity']/100:.2f}",r['status'],r['payment_status'],r['verification_source'],
+                r['fulfilment'],r['delivery_address']]])
     return Response('\ufeff'+stream.getvalue(),media_type='text/csv',headers={'Content-Disposition':f'attachment; filename="kakiorder-orders-{day}.csv"'})
 
 

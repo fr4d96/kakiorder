@@ -458,3 +458,86 @@ def test_device_frame_dev_flag_serves_frame_and_allows_same_origin_only(monkeypa
     monkeypatch.setattr(appmod,'PRODUCTION',True)
     assert c.get('/dev/iphone-17').status_code==404
     assert c.get('/').headers['x-frame-options']=='DENY'
+
+
+SETTING_KEYS=['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment','allow_delivery','delivery_info']
+
+
+def enable_delivery(c,info='Free delivery to selected areas in Teluk Intan.'):
+    b=c.get('/api/owner/state').json()['business']
+    body={k:b[k] for k in SETTING_KEYS}
+    body.update(allow_delivery=True,delivery_info=info)
+    r=c.put('/api/owner/settings',json=body)
+    assert r.status_code==200,r.text
+
+
+def deliver(c,b,iid,address,key=None):
+    return c.post('/api/public/store/'+b['slug']+'/orders',headers={'Idempotency-Key':key or secrets.token_hex(16)},json={
+        'date':DAY,'customer_name':'Delivery Customer','phone':'0123456789','notes':'','payment_method':'pickup',
+        'fulfilment':'delivery','delivery_address':address,'items':[{'item_id':iid,'quantity':1}]})
+
+
+def test_delivery_is_off_until_the_kitchen_enables_it():
+    c,b=business();iid,_=dish(c);publish(c)
+    store=client().get('/api/public/store/'+b['slug']).json()['business']
+    assert store['allow_delivery'] in (0,False)
+    r=deliver(c,b,iid,'No. 12, Jalan Merdeka, Teluk Intan')
+    assert r.status_code==409 and 'does not deliver' in r.json()['detail']
+    assert checkout(c,b,iid).status_code==200  # pickup still works exactly as before
+
+
+def test_delivery_requires_an_address_and_is_stored_for_owner_and_customer():
+    c,b=business();iid,_=dish(c);publish(c);enable_delivery(c)
+    store=client().get('/api/public/store/'+b['slug']).json()['business']
+    assert store['allow_delivery'] and store['delivery_info'].startswith('Free delivery')
+    for bad in ['','   ','Teluk']:
+        r=deliver(c,b,iid,bad)
+        assert r.status_code==400 and 'delivery address' in r.json()['detail'],r.text
+    o=deliver(c,b,iid,'  No. 12, Jalan Merdeka, Taman Sentosa, Teluk Intan  ')
+    assert o.status_code==200,o.text
+    receipt=get_receipt(c,o.json()['token'])
+    assert receipt['fulfilment']=='delivery'
+    assert receipt['delivery_address']=='No. 12, Jalan Merdeka, Taman Sentosa, Teluk Intan'
+    owner=[x for x in c.get('/api/owner/state').json()['orders'] if x['id']==o.json()['id']][0]
+    assert owner['fulfilment']=='delivery' and owner['delivery_address'].startswith('No. 12')
+    rows=list(csv.reader(io.StringIO(c.get('/api/owner/export').text.lstrip('﻿'))))
+    assert rows[0][-2:]==['Fulfilment','Delivery address']  # appended: existing columns keep their positions
+    assert ['delivery','No. 12, Jalan Merdeka, Taman Sentosa, Teluk Intan'] in [r[-2:] for r in rows[1:]]
+
+
+def test_pickup_orders_never_keep_a_delivery_address():
+    c,b=business();iid,_=dish(c);publish(c);enable_delivery(c)
+    r=c.post('/api/public/store/'+b['slug']+'/orders',headers={'Idempotency-Key':secrets.token_hex(16)},json={
+        'date':DAY,'customer_name':'Pickup Customer','phone':'0123456789','payment_method':'pickup',
+        'fulfilment':'pickup','delivery_address':'No. 12, Jalan Merdeka, Teluk Intan','items':[{'item_id':iid,'quantity':1}]})
+    assert r.status_code==200,r.text
+    receipt=get_receipt(c,r.json()['token'])
+    assert receipt['fulfilment']=='pickup' and receipt['delivery_address']==''
+
+
+def test_delivery_address_is_escaped_in_export():
+    c,b=business();iid,_=dish(c);publish(c);enable_delivery(c)
+    assert deliver(c,b,iid,'=HYPERLINK("http://evil.test","Taman")').status_code==200
+    text=c.get('/api/owner/export').text
+    assert '\'=HYPERLINK' in text
+
+
+def test_migration_adds_delivery_columns_to_an_old_database_without_touching_rows():
+    import sqlite3
+    from server.core import migrate
+    path=Path(_TEST_DIR.name)/'old-release.sqlite3'
+    db=sqlite3.connect(path)
+    db.executescript('''CREATE TABLE businesses(id TEXT PRIMARY KEY, name TEXT NOT NULL);
+        CREATE TABLE orders(id TEXT PRIMARY KEY, business_id TEXT NOT NULL, amount_sen INTEGER NOT NULL);
+        INSERT INTO businesses VALUES('b1','Old Kitchen');
+        INSERT INTO orders VALUES('o1','b1',1290);''')
+    migrate(db);migrate(db)  # idempotent: the second run must be a no-op
+    db.commit()
+    assert db.execute('SELECT allow_delivery,delivery_info FROM businesses').fetchone()==(0,'')
+    assert db.execute('SELECT amount_sen,fulfilment,delivery_address FROM orders').fetchone()==(1290,'pickup','')
+    try:
+        db.execute("UPDATE orders SET fulfilment='teleport'")
+        raise AssertionError('fulfilment CHECK constraint missing')
+    except sqlite3.IntegrityError:
+        pass
+    db.close()

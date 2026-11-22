@@ -5,6 +5,11 @@
   the first dish's Add button is visible at 390x844 with Apple system fonts.
 - `scripts/mobile_layout_test.py` checks a 250-character description stays clamped.
 - New `scripts/live_http_smoke.py`: production UI over real HTTP to a local server.
+- Optional kitchen-run delivery: businesses turn on "Offer delivery" in settings;
+  checkout offers Pickup or Delivery and delivery requires an address (server-validated,
+  10-300 characters). Address shown on receipt, order cards, details sheet (Open in Maps)
+  and as two new last columns in the CSV export. Additive, idempotent schema migration
+  (`migrate()` in `server/core.py`); old orders read as pickup. Demo adapter kept in step.
 - Dev-only iPhone 17 device-frame preview at `/dev/iphone-17`, enabled with
   `KAKIORDER_DEVICE_FRAME=1` (allows same-origin framing only; refused in production).
 - Rate limits for checkout, payment claims, feedback and uploads now apply per

@@ -12,6 +12,7 @@ source/code-and-test snapshot, not an external security or financial certificati
 | Customer ordering | Public business link, ordering QR, search/categories, cart, stock-checked checkout, notes, private receipts |
 | Payment review | Uploaded merchant QR; reference and optional screenshot; owner confirm/reject; pay-at-pickup |
 | Fulfilment | New, preparing, ready, completed and cancellation under existing payment guards |
+| Delivery | Optional per business; checkout choice Pickup/Delivery; address required server-side; shown on receipt, order cards, details sheet (Open in Maps) and CSV export |
 | Prep list | Aggregated new/preparing dishes from paid orders or payment-at-pickup orders; excludes unverified QR orders |
 | Owner mobile UI | Five bottom tabs, order/payment cards, edit sheets, sticky actions, Today/Tomorrow shortcuts |
 | Reporting | Selected-day summary, 7-day portions/preferences, completed-order feedback, CSV order export |
@@ -43,7 +44,8 @@ payment-provider webhooks, a payment-attempt/refund/settlement ledger, automated
 reconciliation, refunds, pickup slots/capacity, reusable master dishes, priced
 modifiers, manual counter-order entry, staff roles, password recovery, email
 verification, MFA, transactional messaging, push, offline ordering, ingredient stock,
-loyalty, delivery, tax calculation and MyInvois integration.
+loyalty, courier/zone-based delivery (only kitchen-run delivery with a customer address exists),
+tax calculation and MyInvois integration.
 
 A manifest exists, but there is no service worker. Do not advertise offline ordering,
 background sync or push notifications. No live domain or production service is provided.

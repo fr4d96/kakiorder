@@ -95,3 +95,9 @@ deployment or payment-provider test. Details: `docs/handoff/CLAUDE_SESSION_01.md
 
 After the rate-limit change, `python -m pytest -q` reports **32 passed** (4 new
 rate-limit/proxy-warning cases), and all five browser scripts pass again.
+
+After adding delivery: **39 passed** (2 device-frame and 5 delivery/migration cases; the 5 failed
+against the previous backend). `live_http_smoke.py` now has 8 checks, including the delivery
+journey through the real UI (enable in Settings, address required, receipt and order card).
+ui_regression, mobile_layout_test and ui_api_smoke pass unchanged. The standalone demo's
+delivery behaviour was checked separately with a scratch browser run.

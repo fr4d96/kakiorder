@@ -62,3 +62,21 @@ paid or designated pay-at-pickup. Unverified QR orders are excluded. Each dish
 shows paid quantities separately from quantities still to be paid at pickup. Ready,
 completed and cancelled orders are not included. Kitchen notes remain attached to
 their order. These are preparation totals, not reserved pickup slots or forecasts.
+
+## Delivery (optional)
+
+Turn on **Offer delivery** in More > Kitchen & payment settings and write the delivery
+details customers should see, for example "Free delivery to selected areas in Teluk Intan".
+Customers then choose Pickup or Delivery at checkout. Delivery requires their address; the
+server rejects a delivery order without one, and rejects delivery when it is switched off.
+
+The kitchen delivers the food itself. kakiorder does not check whether an address is inside
+your area, charge a delivery fee, book a rider or track the trip: agree those with the
+customer by phone or WhatsApp. If an address is outside your area, contact the customer
+and cancel the order if needed (unpaid orders only, as for pickup).
+
+Order cards show the address under the dishes, and the order details sheet has an Open in
+Maps link. "Ready" is shown to the customer as "Out for delivery". Pay at pickup becomes pay
+on delivery: record the collection reference in Payments, as for pickup. The CSV export adds
+Fulfilment and Delivery address as its last two columns. Customer addresses are personal
+data: include them in your privacy notice and retention plan.

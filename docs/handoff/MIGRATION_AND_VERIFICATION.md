@@ -86,3 +86,15 @@ changes. For a new repository, establish a reviewed baseline with the owner's
 approval. Before any commit or push, verify `.gitignore` coverage and exclude data,
 secrets, virtual environments and private customer/payment evidence. No remote is
 configured by this handoff, and nothing has been published.
+
+## Schema change: delivery columns (22 November 2026)
+
+The delivery feature adds four columns: `businesses.allow_delivery`, `businesses.delivery_info`,
+`orders.fulfilment` and `orders.delivery_address`. `server/core.py` `migrate()` adds them on
+startup with `ALTER TABLE ... ADD COLUMN` when missing. It is additive and idempotent: existing
+rows keep their values, old orders become `fulfilment='pickup'` with an empty address, and
+delivery stays off until a business enables it. A test covers an old-schema database.
+
+Still back up the complete data directory (including `.secret`) before the first start with
+this version, as for any upgrade. There is no automatic downgrade: an older release ignores the
+new columns, but do not run old and new versions against the same data at the same time.
