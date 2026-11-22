@@ -196,6 +196,8 @@ class Settings(Model):
     delivery_info: str = Field(default='',max_length=250)
     default_cutoff: str = Field(default='20:00',pattern=TIME_PATTERN)
     default_cutoff_days_before: int = Field(default=1,ge=0,le=7,strict=True)
+    service_start: str = Field(default='11:00',pattern=TIME_PATTERN)
+    service_end: str = Field(default='13:00',pattern=TIME_PATTERN)
 
 
 class Line(Model):
@@ -458,6 +460,8 @@ def settings(body: Settings, business=Depends(authenticated)):
         fail('Upload a valid merchant QR image first.')
     if body.payment_qr and not body.merchant_name:
         fail('Enter the registered merchant name customers should verify.')
+    if body.service_end<=body.service_start:
+        fail('The delivery/pickup time must end after it starts.')
     with connection() as db:
         fields = body.model_dump()
         db.execute('UPDATE businesses SET '+','.join(k+'=?' for k in fields)+' WHERE id=?',(*fields.values(),business['id']))

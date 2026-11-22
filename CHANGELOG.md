@@ -15,6 +15,9 @@
   change any date in Menu. Customer links (no ?date) open on the next published menu still
   taking orders. Storefront shows "Menu for Tue, 24 Nov - Order by Mon, 23 Nov, 8:00 pm".
   Additive migration; existing dates keep their same-day cutoff. Demo kept in step.
+- Simpler receipt: "Order confirmed! Thank you for ordering" plus the delivery/pickup day and the
+  kitchen's time window (new setting, default 11:00 am-1:00 pm); no step tracker or status badge.
+  Unpaid QR orders say "Complete your payment below to confirm your order" instead.
 - Remember my details: returning customers' checkout is pre-filled from their own phone
   (name, phone, pickup/delivery and address; per kitchen; on by default; "Not you?" clears;
   unticking saves nothing). No accounts, no server-side customer lookup.

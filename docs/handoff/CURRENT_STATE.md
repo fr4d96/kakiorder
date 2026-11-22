@@ -35,6 +35,8 @@ source/code-and-test snapshot, not an external security or financial certificati
 - Pending/paid orders cannot just be cancelled through the existing status endpoint.
   Paid-order cancellation needs a separately managed refund; refunds are not built.
 - Demo/browser state is not the production data store and does not sync across devices.
+- The receipt is a short confirmation (no step tracker) with the kitchen's delivery/pickup window
+  (`service_start`/`service_end`, default 11:00-13:00). Unpaid QR orders are not called confirmed.
 - "Remember my details" keeps name, phone, pickup/delivery choice and address in the customer's
   own browser storage per kitchen (no server copy, no phone-number lookup); "Not you?" clears it.
 - "Track your latest order" is kept in the customer's browser storage on that phone (labelled with

@@ -133,6 +133,9 @@ ADDED_COLUMNS = {
         # Default deadline for new menu dates: pre-order kitchens close the evening before.
         ('default_cutoff', "TEXT NOT NULL DEFAULT '20:00'"),
         ('default_cutoff_days_before', "INTEGER NOT NULL DEFAULT 1 CHECK(default_cutoff_days_before BETWEEN 0 AND 7)"),
+        # When food arrives or can be collected on the menu date (shown to customers).
+        ('service_start', "TEXT NOT NULL DEFAULT '11:00'"),
+        ('service_end', "TEXT NOT NULL DEFAULT '13:00'"),
     ],
     'menu_days': [
         ('cutoff_days_before', "INTEGER NOT NULL DEFAULT 0 CHECK(cutoff_days_before BETWEEN 0 AND 7)"),
@@ -181,7 +184,8 @@ def token_order_id(token):
 
 def public_business(row):
     keys = ('id', 'name', 'slug', 'description', 'address', 'pickup_info', 'merchant_name',
-            'payment_qr', 'accepting_orders', 'allow_pickup_payment', 'allow_delivery', 'delivery_info', 'is_demo')
+            'payment_qr', 'accepting_orders', 'allow_pickup_payment', 'allow_delivery', 'delivery_info',
+            'service_start', 'service_end', 'is_demo')
     return {k: row[k] for k in keys}
 
 

@@ -140,6 +140,11 @@ def main():
             customer.get_by_role('button', name='Place order', exact=False).click()
             customer.wait_for_selector('.receipt-main')
             expect(customer.get_by_text('RM 12.90 to pay at pickup.', exact=True)).to_be_visible()
+            expect(customer.get_by_role('heading', name='Order confirmed!', exact=True)).to_be_visible()
+            expect(customer.get_by_text('Thank you for ordering, Live.', exact=True)).to_be_visible()
+            expect(customer.locator('.receipt-when')).to_contain_text('11:00 am')
+            expect(customer.locator('.receipt-when')).to_contain_text('1:00 pm')
+            assert customer.locator('.steps').count() == 0  # no step tracker on the simplified receipt
             token = customer.evaluate('decodeURIComponent(location.hash.slice(9))')
             assert customer.request.get(base + '/api/owner/state', headers=H).status == 401
             # Coming back later in a fresh tab (sessionStorage is per tab): the link must still be there.
@@ -204,11 +209,18 @@ def main():
             ch = {**H, 'X-Order-Token': qr_token}
             r = customer.request.get(base + '/api/public/receipt', headers=ch).json()['order']
             assert r['payment_status'] == 'unpaid' and r['amount_sen'] == 2580 and r['merchant_name_snapshot'] == 'LIVE HTTP KITCHEN SDN BHD'
+            # Unpaid QR order: thank the customer but do not call it confirmed (it expires if unpaid).
+            customer.goto(f'{base}/order/{slug}#receipt={qr_token}')
+            expect(customer.get_by_role('heading', name='Thank you for ordering, QR!', exact=True)).to_be_visible()
+            expect(customer.get_by_text('Complete your payment below to confirm your order.', exact=True)).to_be_visible()
+            assert customer.get_by_role('heading', name='Order confirmed!').count() == 0
             claim = customer.request.post(base + '/api/public/payment-claim', headers=ch,
                                           data={'reference': 'CUSTOMER-REF-123', 'receipt': png_data_url('#ffffff')})
             assert claim.ok, claim.text()
             r = customer.request.get(base + '/api/public/receipt', headers=ch).json()['order']
             assert r['payment_status'] == 'pending_review' and r['has_receipt'] and not r['paid_at']
+            customer.reload()
+            expect(customer.get_by_text('The kitchen is checking your payment.', exact=False)).to_be_visible()
             assert customer.request.get(f'{base}/api/owner/orders/{qr_id}/receipt-image').status == 401
             assert owner.request.get(f'{base}/api/owner/orders/{qr_id}/receipt-image').ok
             blocked = owner.request.post(f'{base}/api/owner/orders/{qr_id}/payment', headers=H,

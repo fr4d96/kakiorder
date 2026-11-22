@@ -118,3 +118,7 @@ scripts pass.
 After "Remember my details": live_http_smoke has 10 checks (a returning visit in a fresh tab is
 pre-filled and "Not you?" removes the saved copy; delivery choice and address are remembered);
 ui_regression unticks the box and asserts nothing is saved. pytest 42 passed (no server change).
+
+After the simplified receipt: pytest 43 passed (time-window defaults, validation and receipt data;
+migration covers the new columns). live_http_smoke asserts "Order confirmed!" with 11:00 am-1:00 pm
+for a pay-at-pickup order, and the unpaid-then-claimed QR wording. All browser scripts pass.

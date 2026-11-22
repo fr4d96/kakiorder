@@ -106,3 +106,8 @@ Adds `menu_days.cutoff_days_before` (0-7, default 0) and `businesses.default_cut
 `migrate()`. Existing menu dates keep their same-day cutoff. New dates created after upgrading
 use the kitchen default, which for existing kitchens also becomes "the day before at 20:00": an
 owner who wants same-day ordering should change it in Kitchen & payment settings.
+
+## Schema change: delivery/pickup time window (22 November 2026)
+
+Adds `businesses.service_start` and `businesses.service_end` (defaults 11:00 and 13:00) through the
+same additive `migrate()`. Existing kitchens get the default window until they change it.

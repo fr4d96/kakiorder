@@ -462,7 +462,7 @@ def test_device_frame_dev_flag_serves_frame_and_allows_same_origin_only(monkeypa
     assert c.get('/').headers['x-frame-options']=='DENY'
 
 
-SETTING_KEYS=['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment','allow_delivery','delivery_info']
+SETTING_KEYS=['name','description','address','pickup_info','merchant_name','payment_qr','accepting_orders','allow_pickup_payment','allow_delivery','delivery_info','service_start','service_end']
 
 
 def enable_delivery(c,info='Free delivery to selected areas in Teluk Intan.'):
@@ -543,6 +543,7 @@ def test_migration_adds_delivery_columns_to_an_old_database_without_touching_row
     # Existing menu dates keep their same-day cutoff; only new dates use the new default.
     assert db.execute('SELECT cutoff,cutoff_days_before FROM menu_days').fetchone()==('18:30',0)
     assert db.execute('SELECT default_cutoff,default_cutoff_days_before FROM businesses').fetchone()==('20:00',1)
+    assert db.execute('SELECT service_start,service_end FROM businesses').fetchone()==('11:00','13:00')
     try:
         db.execute("UPDATE orders SET fulfilment='teleport'")
         raise AssertionError('fulfilment CHECK constraint missing')
@@ -618,3 +619,21 @@ def test_kitchen_default_deadline_applies_to_new_dates_and_owner_can_override():
     assert (menu['cutoff'],menu['cutoff_days_before'],menu['published'])==('19:00',2,True)
     for bad in ({'cutoff_days_before':8},{'cutoff_days_before':-1},{'cutoff':'25:00'}):
         assert c.put('/api/owner/menu',json={'date':day,'published':True,**bad}).status_code==422
+
+
+def test_delivery_time_window_defaults_to_11_to_1_and_is_shown_to_customers():
+    c,b=business();iid,_=dish(c);publish(c)
+    store=client().get(f"/api/public/store/{b['slug']}?date={DAY}").json()['business']
+    assert (store['service_start'],store['service_end'])==('11:00','13:00')
+    st=c.get('/api/owner/state').json()['business']
+    body={k:st[k] for k in SETTING_KEYS};body.update(service_start='10:30',service_end='12:30')
+    assert c.put('/api/owner/settings',json=body).status_code==200
+    o=placed(c,b,iid)
+    receipt=client().get('/api/public/receipt',headers={**H,'X-Order-Token':o['token']}).json()['business']
+    assert (receipt['service_start'],receipt['service_end'])==('10:30','12:30')
+    for start,end in (('13:00','11:00'),('12:00','12:00')):
+        body.update(service_start=start,service_end=end)
+        r=c.put('/api/owner/settings',json=body)
+        assert r.status_code==400 and 'end after it starts' in r.json()['detail']
+    body.update(service_start='9:00',service_end='12:00')
+    assert c.put('/api/owner/settings',json=body).status_code==422
