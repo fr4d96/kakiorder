@@ -5,6 +5,8 @@
   the first dish's Add button is visible at 390x844 with Apple system fonts.
 - `scripts/mobile_layout_test.py` checks a 250-character description stays clamped.
 - New `scripts/live_http_smoke.py`: production UI over real HTTP to a local server.
+- Dev-only iPhone 17 device-frame preview at `/dev/iphone-17`, enabled with
+  `KAKIORDER_DEVICE_FRAME=1` (allows same-origin framing only; refused in production).
 - Rate limits for checkout, payment claims, feedback and uploads now apply per
   client IP *per business*; a retried checkout that already created its order is not
   counted; production mode warns when `TRUSTED_PROXY_IPS` is empty. Limit values,

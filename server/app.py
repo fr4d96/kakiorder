@@ -31,6 +31,11 @@ BASE_URL = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/')
 PRODUCTION = os.environ.get('KAKIORDER_ENV', '') == 'production'
 if PRODUCTION and (DEMO or not BASE_URL.startswith('https://')):
     raise RuntimeError('Production requires DEMO_MODE=0 and an HTTPS PUBLIC_BASE_URL.')
+# Dev-only iPhone 17 device-frame preview (dev/device-preview/). While enabled, the
+# app may be framed by its own origin; otherwise framing stays fully denied.
+DEVICE_FRAME = os.environ.get('KAKIORDER_DEVICE_FRAME', '0') == '1'
+if PRODUCTION and DEVICE_FRAME:
+    raise RuntimeError('KAKIORDER_DEVICE_FRAME is a development preview; it cannot run in production.')
 TRUSTED_PROXY_IPS = os.environ.get('TRUSTED_PROXY_IPS', '').strip()
 
 
@@ -128,10 +133,11 @@ async def safety_headers(request: Request, call_next):
         request._body = bytes(data)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['X-Frame-Options'] = 'DENY'
+    framable = DEVICE_FRAME and not PRODUCTION
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN' if framable else 'DENY'
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
-    response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors " + ("'self'" if framable else "'none'") + "; form-action 'self'"
     if request.url.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store'
     if PRODUCTION:
@@ -763,6 +769,20 @@ def export(date: str | None=None,business=Depends(authenticated)):
             writer.writerow([cell(x) for x in [r['code'],r['date'],r['customer_name'],r['phone'],r['name'],r['quantity'],
                 f"{r['unit_sen']/100:.2f}",f"{r['unit_sen']*r['quantity']/100:.2f}",r['status'],r['payment_status'],r['verification_source']]])
     return Response('\ufeff'+stream.getvalue(),media_type='text/csv',headers={'Content-Disposition':f'attachment; filename="kakiorder-orders-{day}.csv"'})
+
+
+DEVICE_PREVIEW = ROOT/'dev'/'device-preview'
+
+
+@app.get('/dev/iphone-17')
+@app.get('/dev/iphone-17.js')
+def device_frame(request: Request):
+    if not DEVICE_FRAME or PRODUCTION:
+        fail('Not found.',404)
+    js = request.url.path.endswith('.js')
+    return FileResponse(DEVICE_PREVIEW/('iphone-17.js' if js else 'iphone-17.html'),
+                        media_type='text/javascript' if js else 'text/html',
+                        headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex'})
 
 
 app.mount('/assets',StaticFiles(directory=ROOT/'static'),name='assets')

@@ -49,6 +49,12 @@ there only as an explicit release step after verification.
 `live_http_smoke.py` starts its own `run.py` on a free port with temp data (real HTTP, not HTTPS).
 Latest audit and plan: `docs/handoff/CLAUDE_SESSION_01.md`.
 
+Phone preview (dev only): `KAKIORDER_DEVICE_FRAME=1 python run.py --demo` then open
+`http://localhost:8000/dev/iphone-17?src=/order/dapur-kita` for an iPhone 17 device
+frame (402x874pt, simulated safe areas). Use `src=/%23overview` for the owner view.
+The flag lets the app be framed by its own origin; it is refused in production.
+This is Chromium inside a drawn frame, not Safari: real-device checks still apply.
+
 ## Payment and safety invariants
 - Payment is currently MANUAL. A screenshot, claim, redirect or timer is not payment
   proof. Never label an order provider-verified without authenticated confirmation.

@@ -430,3 +430,31 @@ def test_production_without_trusted_proxy_warns():
     assert 'TRUSTED_PROXY_IPS' in proxy_warning(production=True,trusted='')
     assert proxy_warning(production=True,trusted='127.0.0.1') is None
     assert proxy_warning(production=False,trusted='') is None
+
+
+def test_device_frame_is_off_by_default_and_framing_stays_denied():
+    c=client()
+    for path in ('/dev/iphone-17','/dev/iphone-17.js'):
+        assert c.get(path).status_code==404
+    r=c.get('/')
+    assert r.headers['x-frame-options']=='DENY'
+    assert "frame-ancestors 'none'" in r.headers['content-security-policy']
+
+
+def test_device_frame_dev_flag_serves_frame_and_allows_same_origin_only(monkeypatch):
+    import server.app as appmod
+    monkeypatch.setattr(appmod,'DEVICE_FRAME',True)
+    c=client()
+    page=c.get('/dev/iphone-17')
+    assert page.status_code==200 and 'iPhone 17' in page.text
+    assert '<script src="/dev/iphone-17.js"></script>' in page.text
+    assert page.headers['x-robots-tag']=='noindex'
+    js=c.get('/dev/iphone-17.js')
+    assert js.status_code==200 and js.headers['content-type'].startswith('text/javascript')
+    r=c.get('/order/some-kitchen')
+    assert r.headers['x-frame-options']=='SAMEORIGIN'
+    csp=r.headers['content-security-policy']
+    assert "frame-ancestors 'self'" in csp and "script-src 'self';" in csp
+    monkeypatch.setattr(appmod,'PRODUCTION',True)
+    assert c.get('/dev/iphone-17').status_code==404
+    assert c.get('/').headers['x-frame-options']=='DENY'

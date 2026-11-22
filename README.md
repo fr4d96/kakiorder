@@ -156,6 +156,7 @@ scripts/ui_regression.py   Mobile browser workflow checks
 scripts/mobile_layout_test.py  80 screen/width checks
 scripts/ui_api_smoke.py    Production UI + API transport-bridge smoke test
 scripts/live_http_smoke.py Production UI over real HTTP to a local uvicorn process
+dev/device-preview/        Dev-only iPhone 17 frame (KAKIORDER_DEVICE_FRAME=1, /dev/iphone-17)
 static/manifest.webmanifest  Home-screen metadata; no offline worker
 tests/test_api.py          Backend regression suite
 docs/                      Operations and deployment notes
