@@ -8,7 +8,7 @@ source/code-and-test snapshot, not an external security or financial certificati
 | Area | Working scope |
 | --- | --- |
 | Accounts | Business registration/login/logout; isolated business data; demo login only when enabled |
-| Menus | Per-day dishes, photos, categories, prices/stock, visibility, publish/cutoff, CSV import, copy day |
+| Menus | Per-day dishes, photos, categories, prices/stock, visibility, publish, per-date order deadline (N days before at HH:MM; default day before 20:00), next-open-menu link, CSV import, copy day |
 | Customer ordering | Public business link, ordering QR, search/categories, cart, stock-checked checkout, notes, private receipts |
 | Payment review | Uploaded merchant QR; reference and optional screenshot; owner confirm/reject; pay-at-pickup |
 | Fulfilment | New, preparing, ready, completed and cancellation under existing payment guards |

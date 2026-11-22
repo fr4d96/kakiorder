@@ -101,3 +101,10 @@ against the previous backend). `live_http_smoke.py` now has 8 checks, including 
 journey through the real UI (enable in Settings, address required, receipt and order card).
 ui_regression, mobile_layout_test and ui_api_smoke pass unchanged. The standalone demo's
 delivery behaviour was checked separately with a scratch browser run.
+
+After pre-order deadlines: **42 passed** (3 new deadline tests with a frozen Malaysia clock at
+20:00/20:01, plus migration coverage; all failed against the previous backend). The test helper
+`publish()` now states `cutoff_days_before: 0` explicitly because new kitchens default to the
+day before. `ui_api_smoke.py` and `live_http_smoke.py` publish the menu two days ahead (its
+deadline is always in the future) and the live test checks that the plain `/order/<slug>` link
+opens on that date. All five browser scripts pass.

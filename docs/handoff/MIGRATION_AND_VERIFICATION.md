@@ -98,3 +98,11 @@ delivery stays off until a business enables it. A test covers an old-schema data
 Still back up the complete data directory (including `.secret`) before the first start with
 this version, as for any upgrade. There is no automatic downgrade: an older release ignores the
 new columns, but do not run old and new versions against the same data at the same time.
+
+## Schema change: pre-order deadlines (22 November 2026)
+
+Adds `menu_days.cutoff_days_before` (0-7, default 0) and `businesses.default_cutoff` /
+`businesses.default_cutoff_days_before` (default 20:00, 1 day before), through the same additive
+`migrate()`. Existing menu dates keep their same-day cutoff. New dates created after upgrading
+use the kitchen default, which for existing kitchens also becomes "the day before at 20:00": an
+owner who wants same-day ordering should change it in Kitchen & payment settings.

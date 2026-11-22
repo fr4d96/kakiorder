@@ -30,6 +30,11 @@ unless a specific design change is requested. Illustrations are placeholders, no
 merchant-supplied food photography or evidence of ingredients/allergens.
 
 Prices are MYR in integer sen. Service dates and cutoffs use Asia/Kuala_Lumpur.
+
+First business target (owner decision, 22 Nov 2026): homemade meals cooked for a given day
+and pre-ordered the day before, ordering closes at 8 pm, food is delivered (or collected) on the
+menu date. The app models this as a per-date deadline "N days before at HH:MM", default the day
+before at 20:00 for new kitchens; same-day ordering remains available per date or as a default.
 The current scope is pickup plus optional kitchen-run delivery (added 22 Nov 2026 after a real
 Teluk Intan WhatsApp-group example: the kitchen delivers free to selected areas). There are no
 couriers, delivery zones, fees, tracking, table ordering or subscription billing.

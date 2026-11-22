@@ -14,6 +14,8 @@ deployment, real wallet/QR handoff, or any automatic payment confirmation.
 Run from the project directory:  python scripts/live_http_smoke.py
 """
 import base64, io, json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
@@ -22,6 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT.parent / 'previews'
 OUT.mkdir(exist_ok=True)
 H = {'X-Kakiorder-Request': '1'}
+# New kitchens pre-order: a date closes the day before at 20:00, so the menu two days ahead
+# is always still open, whatever time this runs.
+SERVICE_DAY = (datetime.now(ZoneInfo('Asia/Kuala_Lumpur')).date() + timedelta(days=2)).isoformat()
 
 
 def free_port():
@@ -91,6 +96,8 @@ def main():
 
             # Owner adds and publishes a dish through the real UI.
             owner.locator('.bottom-nav').get_by_role('link', name='Menu', exact=True).click()
+            owner.get_by_label('Dashboard menu date', exact=True).fill(SERVICE_DAY)
+            expect(owner.get_by_text('Orders close', exact=False)).to_contain_text('8:00 pm')  # day-before default
             owner.get_by_role('button', name='Add a dish', exact=True).click()
             owner.get_by_label('Dish name', exact=True).fill('Nasi Lemak Live')
             owner.get_by_label('Price (RM)', exact=True).fill('12.90')
@@ -98,14 +105,18 @@ def main():
             owner.get_by_role('button', name='Add to menu', exact=True).click()
             owner.get_by_role('button', name='Publish menu', exact=True).click()
             expect(owner.get_by_role('button', name='Unpublish', exact=True)).to_be_visible()
-            state = owner.request.get(base + '/api/owner/state', headers=H).json()
+            state = owner.request.get(base + '/api/owner/state?date=' + SERVICE_DAY, headers=H).json()
             slug, day = state['business']['slug'], state['date']
+            assert state['menu']['cutoff_days_before'] == 1 and state['menu']['cutoff'] == '20:00'
             item_id = state['menu']['items'][0]['id']
             assert state['share_url'] == f'{base}/order/{slug}', state['share_url']
             passed('Owner adds and publishes a dish; share link points at the live /order/<slug> URL')
 
-            # Customer opens the real ordering URL in a separate cookie jar and checks out.
+            # Customer opens the real ordering URL in a separate cookie jar and checks out. Today has no
+            # menu, so the plain link must open on the next menu still taking orders.
             customer.goto(f'{base}/order/{slug}')
+            expect(customer.get_by_role('heading', name='Menu for', exact=False)).to_be_visible()
+            expect(customer.get_by_label('Order menu date', exact=True)).to_have_value(SERVICE_DAY)
             customer.get_by_role('button', name='Add Nasi Lemak Live to order', exact=True).click()
             customer.get_by_role('button', name='View your order', exact=True).click()
             customer.get_by_role('button', name='Continue to checkout', exact=True).click()
@@ -117,7 +128,7 @@ def main():
             expect(customer.get_by_text('RM 12.90 to pay at pickup.', exact=True)).to_be_visible()
             token = customer.evaluate('decodeURIComponent(location.hash.slice(9))')
             assert customer.request.get(base + '/api/owner/state', headers=H).status == 401
-            passed('Customer orders from /order/<slug> over HTTP and cannot read owner data')
+            passed('Customer link opens on the next open pre-order menu; orders over HTTP; cannot read owner data')
 
             # Owner fulfils the pickup order through the real UI.
             owner.evaluate('location.hash="orders"')

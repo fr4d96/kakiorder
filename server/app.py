@@ -24,7 +24,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .core import (ROOT, DATA, connection, init_db, now, today, timestamp, hash_password,
                    check_password, receipt_token, token_order_id, public_business,
-                   owner_business, expire_orders, menu_items, order_data, audit, save_image)
+                   owner_business, expire_orders, menu_items, order_data, audit, save_image,
+                   order_deadline, ordering_open)
 
 DEMO = os.environ.get('DEMO_MODE', '0') == '1'
 BASE_URL = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/')
@@ -171,10 +172,15 @@ class Item(Model):
     image: str = '/assets/food-nasi.svg'
 
 
+TIME_PATTERN = r'^(?:[01]\d|2[0-3]):[0-5]\d$'
+
+
 class MenuDay(Model):
     date: str
     published: bool
-    cutoff: str = Field(default='23:59',pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$')
+    # Omitted values keep the date's current deadline (or the kitchen default for a new date).
+    cutoff: str | None = Field(default=None,pattern=TIME_PATTERN)
+    cutoff_days_before: int | None = Field(default=None,ge=0,le=7,strict=True)
 
 
 class Settings(Model):
@@ -188,6 +194,8 @@ class Settings(Model):
     allow_pickup_payment: bool
     allow_delivery: bool = False
     delivery_info: str = Field(default='',max_length=250)
+    default_cutoff: str = Field(default='20:00',pattern=TIME_PATTERN)
+    default_cutoff_days_before: int = Field(default=1,ge=0,le=7,strict=True)
 
 
 class Line(Model):
@@ -302,6 +310,35 @@ def order_from_token(db, request):
     return order, business
 
 
+def menu_day(db, biz, day):
+    """A date's publish state and deadline; a date with no row yet uses the kitchen defaults."""
+    md = db.execute('SELECT * FROM menu_days WHERE business_id=? AND date=?',(biz['id'],day)).fetchone()
+    if md:
+        return {'published':bool(md['published']),'cutoff':md['cutoff'],'cutoff_days_before':md['cutoff_days_before']}
+    return {'published':False,'cutoff':biz['default_cutoff'],'cutoff_days_before':biz['default_cutoff_days_before']}
+
+
+def ensure_menu_day(db, biz, day):
+    db.execute('INSERT OR IGNORE INTO menu_days(business_id,date,cutoff,cutoff_days_before) VALUES(?,?,?,?)',
+               (biz['id'],day,biz['default_cutoff'],biz['default_cutoff_days_before']))
+
+
+def with_deadline(md, day):
+    return {**md,'deadline':order_deadline(day,md['cutoff'],md['cutoff_days_before']),
+            'ordering_open':ordering_open(day,md['cutoff'],md['cutoff_days_before'])}
+
+
+def next_orderable_day(db, biz):
+    """The storefront opens on the first published menu still taking orders, so a link shared
+    the evening before lands on tomorrow's menu rather than today's closed one."""
+    for r in db.execute('''SELECT m.date,m.cutoff,m.cutoff_days_before FROM menu_days m
+            WHERE m.business_id=? AND m.published=1 AND m.date>=? AND EXISTS(SELECT 1 FROM menu_items i
+            WHERE i.business_id=m.business_id AND i.date=m.date AND i.available=1) ORDER BY m.date LIMIT 30''',(biz['id'],today())):
+        if ordering_open(r['date'],r['cutoff'],r['cutoff_days_before']):
+            return r['date']
+    return today()
+
+
 def share_link(request, biz):
     return (BASE_URL or str(request.base_url).rstrip('/')) + '/order/' + biz['slug']
 
@@ -402,11 +439,10 @@ def owner_state(request: Request, date: str | None=None, business=Depends(authen
     with connection() as db:
         expire_orders(db)
         db.commit()
-        md = db.execute('SELECT * FROM menu_days WHERE business_id=? AND date=?',(business['id'],day)).fetchone()
+        md = with_deadline(menu_day(db,business,day),day)
         orders = [order_data(db,r,True) for r in db.execute('SELECT * FROM orders WHERE business_id=? AND date=? ORDER BY created_at DESC',(business['id'],day))]
         return {'business':owner_business(business),'date':day,'today':today(),
-            'menu': {'date':day,'published':bool(md['published']) if md else False,'cutoff':md['cutoff'] if md else '23:59',
-                     'items':menu_items(db,business['id'],day)},
+            'menu': {'date':day,**md,'items':menu_items(db,business['id'],day)},
             'orders':orders,'analytics':analytics(db,business['id'],day),'share_url':share_link(request,business)}
 
 
@@ -443,9 +479,13 @@ def update_menu(body: MenuDay,business=Depends(authenticated)):
     with connection() as db:
         if body.published and not db.execute('SELECT 1 FROM menu_items WHERE business_id=? AND date=? AND available=1 AND stock>0',(business['id'],body.date)).fetchone():
             fail('Add at least one available dish with portions before publishing.')
-        db.execute('''INSERT INTO menu_days(business_id,date,published,cutoff) VALUES(?,?,?,?)
-            ON CONFLICT(business_id,date) DO UPDATE SET published=excluded.published,cutoff=excluded.cutoff''',
-            (business['id'],body.date,int(body.published),body.cutoff))
+        current=menu_day(db,business,body.date)
+        cutoff=body.cutoff or current['cutoff']
+        days_before=current['cutoff_days_before'] if body.cutoff_days_before is None else body.cutoff_days_before
+        db.execute('''INSERT INTO menu_days(business_id,date,published,cutoff,cutoff_days_before) VALUES(?,?,?,?,?)
+            ON CONFLICT(business_id,date) DO UPDATE SET published=excluded.published,cutoff=excluded.cutoff,
+            cutoff_days_before=excluded.cutoff_days_before''',
+            (business['id'],body.date,int(body.published),cutoff,days_before))
         db.commit()
     return {'ok':True}
 
@@ -457,7 +497,7 @@ def save_item(body, business, iid=None):
     with connection() as db:
         db.execute('BEGIN IMMEDIATE')
         expire_orders(db)
-        db.execute('INSERT OR IGNORE INTO menu_days(business_id,date) VALUES(?,?)',(business['id'],body.date))
+        ensure_menu_day(db,business,body.date)
         if iid:
             old = db.execute('SELECT * FROM menu_items WHERE id=? AND business_id=?',(iid,business['id'])).fetchone()
             if not old:
@@ -503,7 +543,7 @@ def copy_menu(body: CopyMenu,business=Depends(authenticated)):
         items=menu_items(db,business['id'],body.source)
         if not items:
             fail('There are no dishes on the source date.')
-        db.execute('INSERT OR IGNORE INTO menu_days(business_id,date) VALUES(?,?)',(business['id'],body.target))
+        ensure_menu_day(db,business,body.target)
         for item in items:
             db.execute('''INSERT INTO menu_items(id,business_id,date,name,description,category,price_sen,stock,available,image)
                 VALUES(?,?,?,?,?,?,?,?,?,?)''',(secrets.token_hex(16),business['id'],body.target,item['name'],item['description'],
@@ -540,7 +580,7 @@ def import_menu(body: CSVImport,business=Depends(authenticated)):
         count=db.execute('SELECT COUNT(*) FROM menu_items WHERE business_id=? AND date=?',(business['id'],body.date)).fetchone()[0]
         if count+len(records)>200:
             fail('A daily menu can contain up to 200 dishes.')
-        db.execute('INSERT OR IGNORE INTO menu_days(business_id,date) VALUES(?,?)',(business['id'],body.date))
+        ensure_menu_day(db,business,body.date)
         for item in records:
             v={'id':secrets.token_hex(16),'business_id':business['id'],**item.model_dump()}
             db.execute('INSERT INTO menu_items('+','.join(v)+') VALUES('+','.join('?' for _ in v)+')',tuple(v.values()))
@@ -558,17 +598,17 @@ def ordering_qr(request: Request,business=Depends(authenticated)):
 
 @app.get('/api/public/store/{slug}')
 def public_store(slug: str,date: str | None=None):
-    day=check_day(date or today())
     with connection() as db:
         expire_orders(db)
         db.commit()
         biz=store_by_slug(db,slug)
-        md=db.execute('SELECT * FROM menu_days WHERE business_id=? AND date=?',(biz['id'],day)).fetchone()
-        published=bool(md and md['published'])
-        cutoff=md['cutoff'] if md else '23:59'
-        can_order=published and bool(biz['accepting_orders']) and day>=today() and (day!=today() or now().strftime('%H:%M')<=cutoff)
+        day=check_day(date) if date else next_orderable_day(db,biz)
+        md=with_deadline(menu_day(db,biz,day),day)
+        published=md['published']
+        can_order=published and bool(biz['accepting_orders']) and day>=today() and md['ordering_open']
         items=menu_items(db,biz['id'],day) if published else []
-        return {'business':public_business(biz),'date':day,'today':today(),'published':published,'cutoff':cutoff,
+        return {'business':public_business(biz),'date':day,'today':today(),'published':published,'cutoff':md['cutoff'],
+                'cutoff_days_before':md['cutoff_days_before'],'deadline':md['deadline'],
                 'can_order':can_order,'items':[x for x in items if x['available']]}
 
 
@@ -605,8 +645,8 @@ def checkout(slug: str,body: Checkout,request: Request):
         md=db.execute('SELECT * FROM menu_days WHERE business_id=? AND date=?',(biz['id'],body.date)).fetchone()
         if not md or not md['published'] or not biz['accepting_orders']:
             fail('This kitchen is not accepting orders for this menu.',409)
-        if body.date==today() and now().strftime('%H:%M')>md['cutoff']:
-            fail('Ordering has closed for today.',409)
+        if not ordering_open(body.date,md['cutoff'],md['cutoff_days_before']):
+            fail('Ordering for this menu has closed.',409)
         if body.payment_method=='duitnow' and not biz['payment_qr']:
             fail('This kitchen has not configured its merchant QR yet.',409)
         if body.payment_method=='pickup' and not biz['allow_pickup_payment']:

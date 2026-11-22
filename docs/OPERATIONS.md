@@ -3,11 +3,11 @@
 ## Publish and share
 
 1. Sign in, open **Menu**, and choose a date. Use the fixed Add a dish action, or open Menu tools to import the included CSV format. Review descriptions, photos, prices and total portions.
-2. Set the cutoff and publish the menu. A copied menu starts unpublished. A CSV import appends dishes; it does not replace an existing menu or automatically change its publication status. Unpublish first when making substantial changes to a live menu.
+2. Check the order deadline and publish the menu. For pre-orders, Monday's menu with "The day before at 20:00" stops taking orders on Sunday at 8 pm; set your kitchen-wide default in More > Kitchen & payment settings and change any single date in Menu. A copied menu starts unpublished. A CSV import appends dishes; it does not replace an existing menu or automatically change its publication status. Unpublish first when making substantial changes to a live menu.
 3. In **More > Kitchen & payment settings**, review your business name, location and pickup instructions. Enable payment at pickup and/or configure your merchant QR. Only upload a QR issued for your business. A QR upload is an image upload, not automated merchant-identity or QR-content verification: test it in the actual wallet before use.
 4. Use **Share menu** to copy the ordering link or download its QR. Confirm the link works from another device using mobile data. Localhost and private network URLs do not work for the general public.
 
-Customers can select a published date from today onward. Menu dates, cutoffs and timestamps use Asia/Kuala_Lumpur. Future pickup times are conveyed through your own pickup instructions; the app does not allocate timeslots or enforce opening hours beyond the daily ordering cutoff.
+Customers can select a published date from today onward; the plain ordering link opens on the first published menu whose deadline has not passed (so a link shared on Sunday evening opens Tuesday's menu once Monday's has closed). Menu dates, cutoffs and timestamps use Asia/Kuala_Lumpur. Future pickup times are conveyed through your own pickup instructions; the app does not allocate timeslots or enforce opening hours beyond the daily ordering cutoff.
 
 ## Stock and changes
 

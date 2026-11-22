@@ -53,7 +53,9 @@ def dish(c,day=DAY,stock=10,price=1290,name='Nasi Lemak'):
 
 
 def publish(c,day=DAY):
-    r=c.put('/api/owner/menu',json={'date':day,'published':True,'cutoff':'23:59'})
+    # Same-day ordering until 23:59, so a menu published for today is open in these tests.
+    # (New kitchens default to the pre-order model: the day before at 20:00.)
+    r=c.put('/api/owner/menu',json={'date':day,'published':True,'cutoff':'23:59','cutoff_days_before':0})
     assert r.status_code==200,r.text
 
 
@@ -529,15 +531,84 @@ def test_migration_adds_delivery_columns_to_an_old_database_without_touching_row
     db=sqlite3.connect(path)
     db.executescript('''CREATE TABLE businesses(id TEXT PRIMARY KEY, name TEXT NOT NULL);
         CREATE TABLE orders(id TEXT PRIMARY KEY, business_id TEXT NOT NULL, amount_sen INTEGER NOT NULL);
+        CREATE TABLE menu_days(business_id TEXT NOT NULL, date TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0,
+            cutoff TEXT NOT NULL DEFAULT '23:59', PRIMARY KEY(business_id,date));
         INSERT INTO businesses VALUES('b1','Old Kitchen');
-        INSERT INTO orders VALUES('o1','b1',1290);''')
+        INSERT INTO orders VALUES('o1','b1',1290);
+        INSERT INTO menu_days VALUES('b1','2026-11-23',1,'18:30');''')
     migrate(db);migrate(db)  # idempotent: the second run must be a no-op
     db.commit()
     assert db.execute('SELECT allow_delivery,delivery_info FROM businesses').fetchone()==(0,'')
     assert db.execute('SELECT amount_sen,fulfilment,delivery_address FROM orders').fetchone()==(1290,'pickup','')
+    # Existing menu dates keep their same-day cutoff; only new dates use the new default.
+    assert db.execute('SELECT cutoff,cutoff_days_before FROM menu_days').fetchone()==('18:30',0)
+    assert db.execute('SELECT default_cutoff,default_cutoff_days_before FROM businesses').fetchone()==('20:00',1)
     try:
         db.execute("UPDATE orders SET fulfilment='teleport'")
         raise AssertionError('fulfilment CHECK constraint missing')
     except sqlite3.IntegrityError:
         pass
     db.close()
+
+
+def at_malaysia_time(monkeypatch,day,hhmm):
+    """Freeze the server clock at a Malaysia-time minute (core and app read the same clock)."""
+    import server.app as appmod, server.core as coremod
+    from datetime import datetime
+    fixed=datetime.fromisoformat(f'{day}T{hhmm}:00+08:00')
+    monkeypatch.setattr(coremod,'now',lambda:fixed)
+    monkeypatch.setattr(appmod,'now',lambda:fixed)
+
+
+def test_pre_order_menu_closes_the_evening_before_at_the_kitchen_default(monkeypatch):
+    from datetime import date
+    today_=today();tomorrow=(date.fromisoformat(today_)+timedelta(days=1)).isoformat()
+    at_malaysia_time(monkeypatch,today_,'12:00')
+    c,b=business();iid,_=dish(c,day=tomorrow)
+    menu=c.get('/api/owner/state?date='+tomorrow).json()['menu']
+    assert (menu['cutoff'],menu['cutoff_days_before'])==('20:00',1)  # new kitchens: day before, 8 pm
+    assert menu['deadline']==f'{today_}T20:00:00+08:00'
+    r=c.put('/api/owner/menu',json={'date':tomorrow,'published':True})  # publishing keeps the deadline
+    assert r.status_code==200,r.text
+    store=client().get(f"/api/public/store/{b['slug']}?date={tomorrow}").json()
+    assert store['can_order'] and store['deadline']==f'{today_}T20:00:00+08:00'
+    at_malaysia_time(monkeypatch,today_,'20:00')
+    assert checkout(c,b,iid,day=tomorrow).status_code==200  # the cutoff minute itself still counts
+    at_malaysia_time(monkeypatch,today_,'20:01')
+    assert not client().get(f"/api/public/store/{b['slug']}?date={tomorrow}").json()['can_order']
+    late=checkout(c,b,iid,day=tomorrow)
+    assert late.status_code==409 and 'closed' in late.json()['detail']
+
+
+def test_storefront_opens_on_the_next_menu_still_taking_orders(monkeypatch):
+    from datetime import date
+    today_=today();d1=(date.fromisoformat(today_)+timedelta(days=1)).isoformat();d2=(date.fromisoformat(today_)+timedelta(days=2)).isoformat()
+    at_malaysia_time(monkeypatch,today_,'21:00')  # after 8 pm: tomorrow's pre-orders have closed
+    c,b=business()
+    for day in (today_,d1,d2):
+        dish(c,day=day)
+        assert c.put('/api/owner/menu',json={'date':day,'published':True}).status_code==200
+    store=client().get('/api/public/store/'+b['slug']).json()
+    assert store['date']==d2 and store['can_order']
+    explicit=client().get(f"/api/public/store/{b['slug']}?date={d1}").json()
+    assert explicit['date']==d1 and not explicit['can_order']
+    c2,b2=business()  # nothing open: fall back to today
+    assert client().get('/api/public/store/'+b2['slug']).json()['date']==today_
+
+
+def test_kitchen_default_deadline_applies_to_new_dates_and_owner_can_override():
+    from datetime import date
+    day=(date.fromisoformat(DAY)+timedelta(days=3)).isoformat()
+    c,b=business()
+    st=c.get('/api/owner/state').json()['business']
+    body={k:st[k] for k in SETTING_KEYS};body.update(default_cutoff='14:30',default_cutoff_days_before=0)
+    assert c.put('/api/owner/settings',json=body).status_code==200
+    dish(c,day=day)
+    menu=c.get('/api/owner/state?date='+day).json()['menu']
+    assert (menu['cutoff'],menu['cutoff_days_before'])==('14:30',0)
+    assert c.put('/api/owner/menu',json={'date':day,'published':False,'cutoff':'19:00','cutoff_days_before':2}).status_code==200
+    assert c.put('/api/owner/menu',json={'date':day,'published':True}).status_code==200
+    menu=c.get('/api/owner/state?date='+day).json()['menu']
+    assert (menu['cutoff'],menu['cutoff_days_before'],menu['published'])==('19:00',2,True)
+    for bad in ({'cutoff_days_before':8},{'cutoff_days_before':-1},{'cutoff':'25:00'}):
+        assert c.put('/api/owner/menu',json={'date':day,'published':True,**bad}).status_code==422

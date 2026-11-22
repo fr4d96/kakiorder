@@ -69,7 +69,7 @@ Choose **Create a business**, add your business and publish a menu. Demo access 
 
 ## Features included
 
-**Daily menus.** Add and edit dishes, prices in Malaysian ringgit, descriptions, categories, food photos and daily portion limits. Import a CSV or copy another day's menu. Publish/unpublish individual dates and set their order cutoff in Malaysia time. Menus can be scheduled up to 90 days ahead. Hide individual dishes without deleting historical order records. Built-in food illustrations are placeholders; replace them with accurate photos of your own dishes.
+**Daily menus.** Add and edit dishes, prices in Malaysian ringgit, descriptions, categories, food photos and daily portion limits. Import a CSV or copy another day's menu. Publish/unpublish individual dates and set an order deadline for each date in Malaysia time: the same day, or 1-3 days before at a chosen time (new kitchens default to the day before at 8 pm, for pre-ordered home-cooked meals). Customer links open on the next menu still taking orders. Menus can be scheduled up to 90 days ahead. Hide individual dishes without deleting historical order records. Built-in food illustrations are placeholders; replace them with accurate photos of your own dishes.
 
 **Customer ordering.** Phone-first menu with search, category filters, quantity controls, persistent cart, stock checks, customer name and phone, notes and pickup instructions. No customer account is required. Every business gets a stable ordering link and a downloadable ordering QR. WhatsApp sharing is available for a public, non-local ordering URL. Server-side pricing, transactional stock reservations and duplicate-submission protection are included.
 

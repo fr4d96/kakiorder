@@ -7,7 +7,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import date as Date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -130,6 +130,12 @@ ADDED_COLUMNS = {
     'businesses': [
         ('allow_delivery', "INTEGER NOT NULL DEFAULT 0"),
         ('delivery_info', "TEXT NOT NULL DEFAULT ''"),
+        # Default deadline for new menu dates: pre-order kitchens close the evening before.
+        ('default_cutoff', "TEXT NOT NULL DEFAULT '20:00'"),
+        ('default_cutoff_days_before', "INTEGER NOT NULL DEFAULT 1 CHECK(default_cutoff_days_before BETWEEN 0 AND 7)"),
+    ],
+    'menu_days': [
+        ('cutoff_days_before', "INTEGER NOT NULL DEFAULT 0 CHECK(cutoff_days_before BETWEEN 0 AND 7)"),
     ],
     'orders': [
         ('fulfilment', "TEXT NOT NULL DEFAULT 'pickup' CHECK(fulfilment IN ('pickup','delivery'))"),
@@ -181,8 +187,21 @@ def public_business(row):
 
 def owner_business(row):
     result = public_business(row)
-    result.update(email=row['email'], owner_name=row['owner_name'])
+    result.update(email=row['email'], owner_name=row['owner_name'],
+                  default_cutoff=row['default_cutoff'], default_cutoff_days_before=row['default_cutoff_days_before'])
     return result
+
+
+def order_deadline(day, cutoff, days_before):
+    """Last minute to order for a menu date, in Malaysia time: `days_before` days earlier at
+    `cutoff`. Day-before 20:00 for Monday's menu is Sunday 20:00."""
+    deadline_day = Date.fromisoformat(day) - timedelta(days=days_before)
+    return f'{deadline_day.isoformat()}T{cutoff}:00+08:00'
+
+
+def ordering_open(day, cutoff, days_before):
+    # Minute precision, inclusive: orders placed during the cutoff minute are accepted.
+    return now().strftime('%Y-%m-%dT%H:%M') <= order_deadline(day, cutoff, days_before)[:16]
 
 
 def expire_orders(db):

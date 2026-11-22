@@ -10,6 +10,11 @@
   10-300 characters). Address shown on receipt, order cards, details sheet (Open in Maps)
   and as two new last columns in the CSV export. Additive, idempotent schema migration
   (`migrate()` in `server/core.py`); old orders read as pickup. Demo adapter kept in step.
+- Pre-order deadlines: each menu date closes "N days before at HH:MM" (Malaysia time). New
+  kitchens default to the day before at 20:00; owners set the default in settings and can
+  change any date in Menu. Customer links (no ?date) open on the next published menu still
+  taking orders. Storefront shows "Menu for Tue, 24 Nov - Order by Mon, 23 Nov, 8:00 pm".
+  Additive migration; existing dates keep their same-day cutoff. Demo kept in step.
 - Dev-only iPhone 17 device-frame preview at `/dev/iphone-17`, enabled with
   `KAKIORDER_DEVICE_FRAME=1` (allows same-origin framing only; refused in production).
 - Rate limits for checkout, payment claims, feedback and uploads now apply per

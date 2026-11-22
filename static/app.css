@@ -36,3 +36,8 @@ dialog{padding:0;border:0;border-radius:24px 24px 0 0;width:100%;max-width:100%;
 .detail-meta .detail-wide{grid-column:1/-1}
 .maps-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:var(--green-dark)}
 .maps-link .icon{width:16px;height:16px}
+.deadline-row{display:flex;gap:10px;flex-wrap:wrap}.deadline-row select,.deadline-row input{flex:1 1 140px;min-height:48px;font-size:16px}
+.cutoff-details select{min-height:44px;font-size:16px}
+.field-inline select{width:100%;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font-size:16px}
+.deadline-row select,.deadline-row input{border:1px solid #dbe2d1;border-radius:11px;background:#fff;color:var(--ink);padding:12px}
+.cutoff-details>div{flex-wrap:wrap}.cutoff-details .field-inline{min-width:132px}

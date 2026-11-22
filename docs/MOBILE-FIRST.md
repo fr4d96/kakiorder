@@ -17,7 +17,7 @@ payments use readable cards, not horizontally scrolling tables. Order status
 transitions can be performed directly from a card where permitted by the backend.
 
 Daily menus use stock cards, a quick availability switch, Today/Tomorrow shortcuts,
-a native date picker, a fixed Add a dish action and an editable cutoff. CSV import
+a native date picker, a fixed Add a dish action and an editable order deadline (same day or 1-3 days before, at a time). CSV import
 and copying a previous date are in Menu tools. Publishing remains explicit.
 
 ## Prep list

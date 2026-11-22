@@ -4,11 +4,16 @@ The bridge replaces network transport only. It is NOT a deployed HTTPS test.
 """
 import base64, json, os, shutil, sys, tempfile
 from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright, expect
 from fastapi.testclient import TestClient
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
 TMP=tempfile.TemporaryDirectory(prefix='kakiorder-mobile-api-')
+# New kitchens pre-order: a date closes the day before at 20:00. The menu two days ahead
+# is therefore always still open, whatever time this test runs.
+SERVICE_DAY=(datetime.now(ZoneInfo('Asia/Kuala_Lumpur')).date()+timedelta(days=2)).isoformat()
 os.environ['KAKIORDER_DATA']=TMP.name
 os.environ['DEMO_MODE']='0'
 os.environ.pop('PUBLIC_BASE_URL',None);os.environ.pop('KAKIORDER_ENV',None)
@@ -37,6 +42,8 @@ with TestClient(app) as client, sync_playwright() as p:
  page.get_by_role('button',name='Create my kitchen',exact=True).click()
  page.wait_for_selector('.home-metrics')
  page.locator('.bottom-nav').get_by_role('link',name='Menu',exact=True).click()
+ page.get_by_label('Dashboard menu date',exact=True).fill(SERVICE_DAY)
+ expect(page.get_by_text('Orders close',exact=False)).to_contain_text('8:00 pm')
  page.get_by_role('button',name='Add a dish',exact=True).click()
  page.get_by_label('Dish name',exact=True).fill('Nasi Lemak Pocket')
  page.get_by_label('Price (RM)',exact=True).fill('12.90')

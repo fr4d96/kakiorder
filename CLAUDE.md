@@ -6,6 +6,9 @@
 - Both owners and customers use phones first. Keep Today / Orders / Menu / Payments /
   More bottom navigation, readable cards, large touch actions and sticky cart/sheets.
 - MYR amounts are integer sen; business dates use Asia/Kuala_Lumpur.
+- First target: homemade meals pre-ordered the day before. Each menu date has an order
+  deadline "N days before at HH:MM" (new kitchens default to the day before at 20:00); the
+  menu date is the delivery/pickup day. Customer links open on the next menu still open.
 - Orders are pickup, or kitchen-run delivery when the business enables it in settings
   (customer must enter an address; no couriers, zones, fees or tracking). A future roadmap
   is not a claim that features exist.
